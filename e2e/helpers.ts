@@ -49,6 +49,7 @@ export const SPLITTER = fixture("splitter");
 export const FLOW = fixture("flow");
 export const PRIMITIVES = fixture("primitives");
 export const CALENDAR = fixture("calendar");
+export const QUERY_BUILDER = fixture("query-builder");
 /** Every project, in projects.json order. */
 export const PROJECTS = [
     UI,
@@ -61,6 +62,7 @@ export const PROJECTS = [
     FLOW,
     PRIMITIVES,
     CALENDAR,
+    QUERY_BUILDER,
 ];
 
 /** Records the `fragiola:example:*` messages every window of the page receives. */
