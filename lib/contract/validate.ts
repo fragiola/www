@@ -925,10 +925,9 @@ function checkExampleBlock(
             (entry) => isObject(entry) && entry.id === category,
         )
     ) {
+        // at the example's line: the same category may be any example's
         fail(
             `block category "${category}" is not in project.json blocks.categories (§2)`,
-            "category",
-            category,
         );
     }
     if (item.includes("/") || item.startsWith("@")) {
@@ -1476,10 +1475,7 @@ function brokenLink(
         case "landing":
             return anchorOn("index", target.hash);
         case "gallery":
-            // v1.9: block examples are on the Blocks page, not in the gallery
-            return [...context.exampleIds.keys()].every((id) =>
-                context.blocks.has(id),
-            )
+            return galleryIsEmpty(context)
                 ? "/examples: the project has no examples"
                 : undefined;
         case "example": {
@@ -1506,6 +1502,14 @@ function brokenLink(
             }
             return anchorOn(target.path, target.hash);
     }
+}
+
+/**
+ * No example is in the gallery (§4): none at all, or (v1.9) only blocks, which are on the Blocks
+ * page. `/examples` and an action label's `{examples}` (the gallery's count) need one.
+ */
+function galleryIsEmpty(context: Context): boolean {
+    return [...context.exampleIds.keys()].every((id) => context.blocks.has(id));
 }
 
 /** Why a `/blocks` or `/blocks/<category>` link (v1.9, §3.3) does not resolve. */
@@ -1776,7 +1780,7 @@ function checkTag(context: Context, page: string, tag: Tag) {
                             actions,
                             `${which}: "{${token}}" is not a label token (only {examples})`,
                         );
-                    } else if (context.exampleIds.size === 0) {
+                    } else if (galleryIsEmpty(context)) {
                         at(
                             actions,
                             `${which}: {examples}, but the project has no examples`,

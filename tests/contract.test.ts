@@ -1286,7 +1286,7 @@ describe("blocks (v1.9, §2, §3.3, §5.3, §5.6)", () => {
         expect(found).toEqual(
             expect.arrayContaining([
                 `${MANIFEST}:${lineOf(MANIFEST, '"id": "login-form"')}: example "login-form": block {"category":"authentication"} is not { "category", "item" } (§5.3)`,
-                `${MANIFEST}:${lineOf(MANIFEST, '"category": "billing"')}: example "sign-in-dialog": block category "billing" is not in project.json blocks.categories (§2)`,
+                `${MANIFEST}:${lineOf(MANIFEST, '"id": "sign-in-dialog"')}: example "sign-in-dialog": block category "billing" is not in project.json blocks.categories (§2)`,
                 `${MANIFEST}:${lineOf(MANIFEST, '"id": "settings-panel"')}: example "settings-panel": block item "@fragiola/settings-panel" is written without the namespace (§5.3)`,
             ]),
         );
@@ -1372,6 +1372,38 @@ describe("blocks (v1.9, §2, §3.3, §5.3, §5.6)", () => {
         const uiPage = "ui/docs/getting-started/installation.mdx";
         append(uiPage, '\n<Example id="settings-panel" />\n');
         expect(problems()).toEqual([]);
+    });
+
+    test("a project of blocks only has no gallery: /examples and {examples} fail", () => {
+        for (const file of [MANIFEST, BASE_MANIFEST]) {
+            editExamples(file, (examples) => {
+                for (const example of examples) {
+                    example.block ??= {
+                        category: "authentication",
+                        item: "login-form",
+                    };
+                }
+            });
+        }
+        const landing = "ui/docs/index.mdx";
+        writeFileSync(
+            path(landing),
+            readFileSync(path(landing), "utf-8").replace(
+                'label: "Examples"',
+                'label: "{examples} examples"',
+            ),
+        );
+        const uiPage = "ui/docs/getting-started/installation.mdx";
+        const line = append(uiPage, "\n[Gallery](/examples)\n");
+        const found = problems();
+        expect(found).toContainEqual(
+            `${uiPage}:${line + 1}:1: broken link (markdown) "/examples": /examples: the project has no examples`,
+        );
+        expect(found).toContainEqual(
+            expect.stringMatching(
+                /^ui\/docs\/index\.mdx:\d+:\d+: <Hero actions>\[\d\]: \{examples\}, but the project has no examples$/,
+            ),
+        );
     });
 });
 
