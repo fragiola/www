@@ -1,0 +1,60 @@
+{
+    "files": {
+        "getting-started/index.vue": {
+            "lang": "vue",
+            "content": "<script setup lang=\"ts\">\nimport { Gantt } from \"@fragiola/gantt-vue\";\n\n// Getting started: a placeholder source of the www fixture.\n</script>\n\n<template>\n    <Gantt.Root />\n</template>\n"
+        },
+        "project-plan/index.vue": {
+            "lang": "vue",
+            "content": "<script setup lang=\"ts\">\nimport { Gantt } from \"@fragiola/gantt-vue\";\n\n// Project plan: a placeholder source of the www fixture.\n</script>\n\n<template>\n    <Gantt.Timeline />\n</template>\n"
+        },
+        "auto-scheduling/index.vue": {
+            "lang": "vue",
+            "content": "<script setup lang=\"ts\">\nimport { Gantt } from \"@fragiola/gantt-vue\";\n\n// Auto-scheduling: a placeholder source of the www fixture.\n</script>\n\n<template>\n    <Gantt.Bar />\n</template>\n"
+        }
+    },
+    "examples": [
+        {
+            "id": "getting-started",
+            "title": "Getting started",
+            "description": "A task list beside its timeline: the document, a day scale and the rows, with the bars you render.",
+            "level": "basics",
+            "order": 1,
+            "features": ["Gantt.Root", "Grid", "Timeline", "Bar"],
+            "docs": "/docs/getting-started/first-gantt",
+            "layout": "fill",
+            "height": 420,
+            "files": ["getting-started/index.vue"],
+            "registry": [],
+            "packages": ["@fragiola/gantt-vue"]
+        },
+        {
+            "id": "project-plan",
+            "title": "Project plan",
+            "description": "Phases, tasks and milestones linked finish-to-start on a week scale: one treegrid across the list and the timeline.",
+            "level": "basics",
+            "order": 2,
+            "features": ["summaries", "milestones", "links", "scale"],
+            "docs": "/docs/getting-started/introduction",
+            "layout": "fill",
+            "height": 560,
+            "files": ["project-plan/index.vue"],
+            "registry": [],
+            "packages": ["@fragiola/gantt-vue"]
+        },
+        {
+            "id": "auto-scheduling",
+            "title": "Auto-scheduling",
+            "description": "Move a task and its successors follow over the links, with lag, in working time: one command, one undo step.",
+            "level": "scheduling",
+            "order": 1,
+            "features": ["schedule", "links", "lag", "workingTime"],
+            "docs": "/docs/getting-started/first-gantt",
+            "layout": "fill",
+            "height": 420,
+            "files": ["auto-scheduling/index.vue"],
+            "registry": [],
+            "packages": ["@fragiola/gantt-vue"]
+        }
+    ]
+}

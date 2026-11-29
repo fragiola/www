@@ -1,0 +1,60 @@
+{
+    "files": {
+        "getting-started/index.ts": {
+            "lang": "ts",
+            "content": "import { Component } from \"@angular/core\";\nimport { GanttRoot } from \"@fragiola/gantt-angular\";\n\n// Getting started: a placeholder source of the www fixture.\n@Component({\n    selector: \"app-example\",\n    imports: [GanttRoot],\n    template: `<div fragiolaGanttRoot></div>`,\n})\nexport class Example {}\n"
+        },
+        "project-plan/index.ts": {
+            "lang": "ts",
+            "content": "import { Component } from \"@angular/core\";\nimport { GanttTimeline } from \"@fragiola/gantt-angular\";\n\n// Project plan: a placeholder source of the www fixture.\n@Component({\n    selector: \"app-example\",\n    imports: [GanttTimeline],\n    template: `<div fragiolaGanttTimeline></div>`,\n})\nexport class Example {}\n"
+        },
+        "auto-scheduling/index.ts": {
+            "lang": "ts",
+            "content": "import { Component } from \"@angular/core\";\nimport { GanttBar } from \"@fragiola/gantt-angular\";\n\n// Auto-scheduling: a placeholder source of the www fixture.\n@Component({\n    selector: \"app-example\",\n    imports: [GanttBar],\n    template: `<div fragiolaGanttBar></div>`,\n})\nexport class Example {}\n"
+        }
+    },
+    "examples": [
+        {
+            "id": "getting-started",
+            "title": "Getting started",
+            "description": "A task list beside its timeline: the document, a day scale and the rows, with the bars you render.",
+            "level": "basics",
+            "order": 1,
+            "features": ["Gantt.Root", "Grid", "Timeline", "Bar"],
+            "docs": "/docs/getting-started/first-gantt",
+            "layout": "fill",
+            "height": 420,
+            "files": ["getting-started/index.ts"],
+            "registry": [],
+            "packages": ["@fragiola/gantt-angular"]
+        },
+        {
+            "id": "project-plan",
+            "title": "Project plan",
+            "description": "Phases, tasks and milestones linked finish-to-start on a week scale: one treegrid across the list and the timeline.",
+            "level": "basics",
+            "order": 2,
+            "features": ["summaries", "milestones", "links", "scale"],
+            "docs": "/docs/getting-started/introduction",
+            "layout": "fill",
+            "height": 560,
+            "files": ["project-plan/index.ts"],
+            "registry": [],
+            "packages": ["@fragiola/gantt-angular"]
+        },
+        {
+            "id": "auto-scheduling",
+            "title": "Auto-scheduling",
+            "description": "Move a task and its successors follow over the links, with lag, in working time: one command, one undo step.",
+            "level": "scheduling",
+            "order": 1,
+            "features": ["schedule", "links", "lag", "workingTime"],
+            "docs": "/docs/getting-started/first-gantt",
+            "layout": "fill",
+            "height": 420,
+            "files": ["auto-scheduling/index.ts"],
+            "registry": [],
+            "packages": ["@fragiola/gantt-angular"]
+        }
+    ]
+}

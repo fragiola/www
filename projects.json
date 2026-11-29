@@ -70,6 +70,13 @@
         "devUrl": "http://localhost:5192"
     },
     {
+        "slug": "gantt",
+        "repo": "https://github.com/fragiola/gantt.git",
+        "ref": "main",
+        "localPath": "../gantt",
+        "devUrl": "http://localhost:5197"
+    },
+    {
         "slug": "query-builder",
         "repo": "https://github.com/fragiola/query-builder.git",
         "ref": "main",
