@@ -1,0 +1,15 @@
+{
+    "name": "sign-in-dialog",
+    "type": "registry:block",
+    "title": "Sign-in dialog",
+    "description": "A button that opens the sign-in form in a modal dialog.",
+    "registryDependencies": ["@fragiola/dialog", "@fragiola/clickable"],
+    "files": [
+        {
+            "path": "registry/blocks/sign-in-dialog.tsx",
+            "type": "registry:component",
+            "target": "~/components/sign-in-dialog.tsx",
+            "content": "import { Clickable } from \"#/atoms/clickable\";\nimport { Dialog } from \"#/ui/dialog\";\n\n// Sign-in dialog: a fixture stand-in for a real block that opens a modal dialog.\nexport default function SignInDialog() {\n    return (\n        <Dialog.Root>\n            <Dialog.Trigger render={<Clickable.Button />}>Open dialog</Dialog.Trigger>\n            <Dialog.Portal>\n                <Dialog.Backdrop />\n                <Dialog.Content>\n                    <Dialog.Title>Sign in</Dialog.Title>\n                </Dialog.Content>\n            </Dialog.Portal>\n        </Dialog.Root>\n    );\n}\n"
+        }
+    ]
+}

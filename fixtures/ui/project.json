@@ -32,5 +32,22 @@
             "name": "base",
             "title": "Base UI"
         }
-    ]
+    ],
+    "blocks": {
+        "title": "Blocks",
+        "description": "Ready-made sections built from Fragiola UI's components: copy one into your app and make it yours.",
+        "categories": [
+            {
+                "id": "authentication",
+                "title": "Authentication",
+                "description": "Sign-in forms and dialogs, from a single field to a full page, ready to wire to your auth."
+            },
+            {
+                "id": "settings",
+                "title": "Settings",
+                "description": "Settings screens built from forms and switches, split over several files like a real feature."
+            }
+        ],
+        "featured": ["sign-in-dialog", "settings-panel", "login-form"]
+    }
 }

@@ -1,0 +1,15 @@
+{
+    "name": "login-form",
+    "type": "registry:block",
+    "title": "Login form",
+    "description": "A sign-in form on a card: an email field and a primary button.",
+    "registryDependencies": ["@fragiola/field", "@fragiola/clickable"],
+    "files": [
+        {
+            "path": "registry/blocks/login-form.tsx",
+            "type": "registry:component",
+            "target": "~/components/login-form.tsx",
+            "content": "import { Clickable } from \"#/atoms/clickable\";\nimport { Field } from \"#/ui/field\";\n\n// Login form: a fixture stand-in for a real block (one file).\nexport default function LoginForm() {\n    return (\n        <form className=\"palette-surface mx-auto flex max-w-sm flex-col gap-4 p-6\">\n            <Field.Root>\n                <Field.Label>Email</Field.Label>\n                <Field.Control type=\"email\" />\n            </Field.Root>\n            <Clickable.Button className=\"palette-blue\">Sign in</Clickable.Button>\n        </form>\n    );\n}\n"
+        }
+    ]
+}

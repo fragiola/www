@@ -15,6 +15,26 @@
         "text.tsx": {
             "lang": "tsx",
             "content": "import { Text } from \"#/components/ui/text\";\n\n// Text: a fixture stand-in for the real example.\nexport default function TextDemo() {\n    return <Text.Paragraph>Hello</Text.Paragraph>;\n}\n"
+        },
+        "blocks/login-form.tsx": {
+            "lang": "tsx",
+            "content": "import { Clickable } from \"#/atoms/clickable\";\nimport { Field } from \"#/ui/field\";\n\n// Login form: a fixture stand-in for a real block (one file).\nexport default function LoginForm() {\n    return (\n        <form className=\"palette-surface mx-auto flex max-w-sm flex-col gap-4 p-6\">\n            <Field.Root>\n                <Field.Label>Email</Field.Label>\n                <Field.Control type=\"email\" />\n            </Field.Root>\n            <Clickable.Button className=\"palette-blue\">Sign in</Clickable.Button>\n        </form>\n    );\n}\n"
+        },
+        "blocks/sign-in-dialog.tsx": {
+            "lang": "tsx",
+            "content": "import { Clickable } from \"#/atoms/clickable\";\nimport { Dialog } from \"#/ui/dialog\";\n\n// Sign-in dialog: a fixture stand-in for a real block that opens a modal dialog.\nexport default function SignInDialog() {\n    return (\n        <Dialog.Root>\n            <Dialog.Trigger render={<Clickable.Button />}>Open dialog</Dialog.Trigger>\n            <Dialog.Portal>\n                <Dialog.Backdrop />\n                <Dialog.Content>\n                    <Dialog.Title>Sign in</Dialog.Title>\n                </Dialog.Content>\n            </Dialog.Portal>\n        </Dialog.Root>\n    );\n}\n"
+        },
+        "blocks/settings-panel/index.tsx": {
+            "lang": "tsx",
+            "content": "import { NotificationsForm } from \"./notifications\";\nimport { ProfileForm } from \"./profile\";\n\n// Settings panel: a fixture stand-in for a real block of several files.\nexport default function SettingsPanel() {\n    return (\n        <div className=\"palette-surface grid gap-6 p-6 md:grid-cols-2\">\n            <ProfileForm />\n            <NotificationsForm />\n        </div>\n    );\n}\n"
+        },
+        "blocks/settings-panel/profile.tsx": {
+            "lang": "tsx",
+            "content": "import { Field } from \"#/ui/field\";\n\nexport function ProfileForm() {\n    return (\n        <Field.Root>\n            <Field.Label>Name</Field.Label>\n            <Field.Control />\n        </Field.Root>\n    );\n}\n"
+        },
+        "blocks/settings-panel/notifications.tsx": {
+            "lang": "tsx",
+            "content": "import { Switch } from \"#/ui/switch\";\n\nexport function NotificationsForm() {\n    return <Switch.Root aria-label=\"Email notifications\" />;\n}\n"
         }
     },
     "examples": [
@@ -71,6 +91,61 @@
             "files": ["palettes.tsx"],
             "registry": ["clickable"],
             "packages": []
+        },
+        {
+            "id": "login-form",
+            "title": "Login form",
+            "description": "An email and a sign-in button on a card, centred on the page.",
+            "level": "atoms",
+            "order": 10,
+            "features": ["Field", "Clickable.Button"],
+            "layout": "fill",
+            "height": 420,
+            "files": ["blocks/login-form.tsx"],
+            "registry": ["login-form"],
+            "packages": [],
+            "block": {
+                "category": "authentication",
+                "item": "login-form"
+            }
+        },
+        {
+            "id": "sign-in-dialog",
+            "title": "Sign-in dialog",
+            "description": "A button that opens the sign-in form in a modal dialog over the page.",
+            "level": "atoms",
+            "order": 11,
+            "features": ["Dialog"],
+            "layout": "fill",
+            "height": 360,
+            "files": ["blocks/sign-in-dialog.tsx"],
+            "registry": ["sign-in-dialog"],
+            "packages": [],
+            "block": {
+                "category": "authentication",
+                "item": "sign-in-dialog"
+            }
+        },
+        {
+            "id": "settings-panel",
+            "title": "Settings panel",
+            "description": "A profile form and notification switches side by side, from three files.",
+            "level": "atoms",
+            "order": 12,
+            "features": ["Field", "Switch"],
+            "layout": "fill",
+            "height": 480,
+            "files": [
+                "blocks/settings-panel/index.tsx",
+                "blocks/settings-panel/profile.tsx",
+                "blocks/settings-panel/notifications.tsx"
+            ],
+            "registry": ["settings-panel"],
+            "packages": [],
+            "block": {
+                "category": "settings",
+                "item": "settings-panel"
+            }
         }
     ]
 }
