@@ -234,8 +234,13 @@ describe("the agent index", () => {
                     "path" in entry ? [entry.path] : [],
                 ),
             );
-            expect(project.pages.map((page) => page.path)).toEqual(expected);
-            for (const page of project.pages) {
+            // the docs pages first, in sidebar order; then the Blocks pages, if any (v1.9)
+            const docs = project.pages.filter(
+                (page) => !page.url.startsWith(`/${project.slug}/blocks/`),
+            );
+            expect(docs.map((page) => page.path)).toEqual(expected);
+            expect(project.pages.slice(0, docs.length)).toEqual(docs);
+            for (const page of docs) {
                 expect(page.url).toBe(`/${project.slug}/docs/${page.path}/`);
                 expect(page.markdown).toBe(
                     `/agents/${project.slug}/${page.path}.md`,
@@ -329,6 +334,181 @@ describe("the agent index", () => {
         expect(llms).toContain(
             "(https://fragiola.com/agents/dockable/getting-started/installation.md)",
         );
+    });
+});
+
+describe("the Blocks pages (v1.9)", () => {
+    // ui's fixture declares blocks: two categories (authentication: login-form and
+    // sign-in-dialog; settings: settings-panel), all three featured
+    const ui = () => {
+        const built = build();
+        const project = built.index.projects.find((p) => p.slug === "ui");
+        return { ...built, project };
+    };
+
+    test("are page entries after the docs pages: Featured, then each category", () => {
+        const { project } = ui();
+        const blocks = project?.pages.filter((page) =>
+            page.url.startsWith("/ui/blocks/"),
+        );
+        expect(blocks).toEqual([
+            {
+                path: "blocks",
+                title: "Blocks",
+                description:
+                    "Ready-made sections built from Fragiola UI's components: copy one into your app and make it yours.",
+                section: "Blocks",
+                api: false,
+                url: "/ui/blocks/",
+                markdown: "/agents/ui/blocks.md",
+            },
+            {
+                path: "blocks/authentication",
+                title: "Authentication",
+                description:
+                    "Sign-in forms and dialogs, from a single field to a full page, ready to wire to your auth.",
+                section: "Blocks",
+                api: false,
+                url: "/ui/blocks/authentication/",
+                markdown: "/agents/ui/blocks/authentication.md",
+            },
+            {
+                path: "blocks/settings",
+                title: "Settings",
+                description:
+                    "Settings screens built from forms and switches, split over several files like a real feature.",
+                section: "Blocks",
+                api: false,
+                url: "/ui/blocks/settings/",
+                markdown: "/agents/ui/blocks/settings.md",
+            },
+        ]);
+        expect(project?.pages.slice(-3)).toEqual(blocks);
+        // a component's docs page is a docs page, never a Blocks page
+        for (const component of project?.components ?? []) {
+            expect(component.docs ?? "").not.toMatch(/^blocks(\/|$)/);
+        }
+    });
+
+    test("have their Markdown: Featured with the categories, a category with its blocks", () => {
+        const { files } = ui();
+        const content = (path: string) =>
+            files.find((file) => file.path === path)?.content;
+        expect(content("/agents/ui/blocks.md")).toBe(
+            [
+                "# Blocks",
+                "",
+                "Ready-made sections built from Fragiola UI's components: copy one into your app and make it yours.",
+                "",
+                "## Featured",
+                "",
+                "- [Sign-in dialog](https://fragiola.com/ui/blocks/authentication/#sign-in-dialog): A button that opens the sign-in form in a modal dialog over the page.",
+                "- [Settings panel](https://fragiola.com/ui/blocks/settings/#settings-panel): A profile form and notification switches side by side, from three files.",
+                "- [Login form](https://fragiola.com/ui/blocks/authentication/#login-form): An email and a sign-in button on a card, centred on the page.",
+                "",
+                "## Categories",
+                "",
+                "- [Authentication](https://fragiola.com/ui/blocks/authentication/): Sign-in forms and dialogs, from a single field to a full page, ready to wire to your auth.",
+                "- [Settings](https://fragiola.com/ui/blocks/settings/): Settings screens built from forms and switches, split over several files like a real feature.",
+                "",
+            ].join("\n"),
+        );
+        expect(content("/agents/ui/blocks/settings.md")).toBe(
+            [
+                "# Settings",
+                "",
+                "Settings screens built from forms and switches, split over several files like a real feature.",
+                "",
+                "## Settings panel",
+                "",
+                "A profile form and notification switches side by side, from three files.",
+                "",
+                "```bash",
+                "npx shadcn@latest add @fragiola/settings-panel",
+                "```",
+                "",
+                "[Preview and code](https://fragiola.com/ui/blocks/settings/#settings-panel)",
+                "",
+            ].join("\n"),
+        );
+        const authentication = content("/agents/ui/blocks/authentication.md");
+        expect(authentication).toContain("## Login form");
+        expect(authentication).toContain("## Sign-in dialog");
+        expect(authentication).toContain(
+            "npx shadcn@latest add @fragiola/sign-in-dialog",
+        );
+    });
+
+    test("are listed in llms.txt", () => {
+        const llms =
+            ui().files.find((file) => file.path === "/llms.txt")?.content ?? "";
+        for (const path of [
+            "blocks",
+            "blocks/authentication",
+            "blocks/settings",
+        ]) {
+            expect(llms).toContain(
+                `(https://fragiola.com/agents/ui/${path}.md): `,
+            );
+        }
+    });
+
+    test("never share a Markdown file with a docs page", () => {
+        const dir = mkdtempSync(join(tmpdir(), "www-agents-"));
+        try {
+            for (const slug of SLUGS) {
+                cpSync(join(FIXTURES, slug), join(dir, slug), {
+                    recursive: true,
+                });
+            }
+            const configFile = join(dir, "ui", "docs", "config.json");
+            const config = JSON.parse(
+                readFileSync(configFile, "utf8"),
+            ) as DocsConfig;
+            config.sections.push({
+                label: "Blocks",
+                pages: [{ label: "Settings", path: "blocks/settings" }],
+            });
+            writeFileSync(configFile, JSON.stringify(config));
+            cpSync(
+                join(dir, "dockable", "docs", "guides", "popouts.mdx"),
+                join(dir, "ui", "docs", "blocks", "settings.mdx"),
+            );
+            expect(() => build(dir)).toThrow(
+                `agent index: ui's docs page "blocks/settings" and its Blocks page /ui/blocks/settings/ would both be /agents/ui/blocks/settings.md`,
+            );
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
+    });
+
+    test("are absent for a project without blocks (a v1.8 export)", () => {
+        const dir = mkdtempSync(join(tmpdir(), "www-agents-"));
+        try {
+            for (const slug of SLUGS) {
+                cpSync(join(FIXTURES, slug), join(dir, slug), {
+                    recursive: true,
+                });
+            }
+            const projectFile = join(dir, "ui", "project.json");
+            const project = JSON.parse(
+                readFileSync(projectFile, "utf8"),
+            ) as Record<string, unknown>;
+            delete project.blocks;
+            writeFileSync(projectFile, JSON.stringify(project));
+            const { index, files } = build(dir);
+            const ui = index.projects.find((p) => p.slug === "ui");
+            expect(
+                ui?.pages.filter((page) => page.path.startsWith("blocks")),
+            ).toEqual([]);
+            expect(
+                files.filter((file) =>
+                    file.path.startsWith("/agents/ui/blocks"),
+                ),
+            ).toEqual([]);
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
     });
 });
 
