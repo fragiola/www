@@ -13,7 +13,7 @@ import {
     useState,
 } from "react";
 import { useBase } from "@/components/base";
-import { defaultTheme, useSiteScheme } from "@/components/example-theme";
+import { exampleTheme, useSiteScheme } from "@/components/example-theme";
 import {
     ProjectProvider,
     setFramework,
@@ -336,9 +336,9 @@ function Chrome({
         }
     }, [state, framework, base, ready, current]);
 
-    const theme =
-        state.theme ??
-        (scheme ? defaultTheme(gallery.themes, scheme) : undefined);
+    // the chosen theme (URL or remembered) only within the site's scheme; one of the other
+    // scheme stays chosen, and comes back when the site does
+    const theme = exampleTheme(gallery.themes, scheme, state.theme);
     const context: ShellContextValue = {
         gallery,
         state,

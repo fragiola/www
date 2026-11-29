@@ -248,7 +248,13 @@ and the build.
 `<Example>` gains a fourth variant in v1.1: **`showcase`** — the embed at full content width with
 the project's theme switcher above it (swatches, as in the gallery), an optional `label` before
 the switcher ("Same markup, five themes:") and a "See the code" link to the gallery entry with
-the chosen theme and `?code=1`. `theme` is the initial theme.
+the chosen theme and `?code=1`. `theme` is the preferred theme.
+
+An example's theme always belongs to the site's scheme (light or dark): `www` honours `theme`
+(on any variant, a landing's featured tag included) only while it is a theme of the site's
+scheme, and shows the first theme of that scheme otherwise. A landing that writes
+`theme="light"` therefore shows the project's first dark theme on a dark site, and follows the
+site's toggle. This is how `www` renders, not a change of the export (no revision).
 
 ### 3.5 Landing
 
@@ -312,7 +318,8 @@ as it exists today, made generic:
 - **Code panel**: the example's files, the selected theme's CSS file, and the setup command
   (registry items + packages). On narrow screens it overlays the stage.
 - **URL state**: `?theme=<name>`, `?code=1`, `?framework=<name>`. The chosen example theme is
-  remembered per project; the framework choice is site-wide.
+  remembered per project; the framework choice is site-wide. A chosen theme is shown only while it
+  belongs to the site's scheme (§3.4); picking one of the other scheme switches the site's theme.
 - An example missing in the selected framework says so instead of disappearing.
 - v1.9: block examples (§5.3) are not in the gallery: they are on the Blocks page (§2). A page
   may still embed one with `<Example>`, and a docs page is not required to.

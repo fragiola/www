@@ -1,9 +1,13 @@
 "use client";
 
+import { useTheme } from "next-themes";
+import { useSiteScheme } from "@/components/example-theme";
 import type { ThemeSummary } from "@/lib/projects";
 
 // A project's example themes as a row of buttons, each with its swatches (§4): the gallery's
-// toolbar and the landing's showcase (§3.4). The caller styles the buttons.
+// toolbar, the landing's showcase (§3.4) and the block viewer. The caller styles the buttons.
+// An example's theme is always of the site's scheme (rule 4): picking one of the other scheme
+// switches the site's theme to it first, so the site and the frame never disagree.
 
 export function ThemeSwitcher({
     themes,
@@ -11,11 +15,20 @@ export function ThemeSwitcher({
     onChange,
     buttonClassName,
 }: {
-    themes: Pick<ThemeSummary, "name" | "title" | "description" | "swatch">[];
+    themes: Pick<
+        ThemeSummary,
+        "name" | "title" | "description" | "scheme" | "swatch"
+    >[];
     value: string | undefined;
     onChange: (theme: string) => void;
     buttonClassName: string;
 }) {
+    const { setTheme } = useTheme();
+    const scheme = useSiteScheme();
+    const pick = (theme: Pick<ThemeSummary, "name" | "scheme">) => {
+        if (scheme && theme.scheme !== scheme) setTheme(theme.scheme);
+        onChange(theme.name);
+    };
     return (
         <fieldset className="flex flex-wrap items-center gap-1">
             <legend className="sr-only">Theme</legend>
@@ -27,7 +40,7 @@ export function ThemeSwitcher({
                     title={theme.description}
                     data-theme-option={theme.name}
                     className={buttonClassName}
-                    onClick={() => onChange(theme.name)}
+                    onClick={() => pick(theme)}
                 >
                     <span aria-hidden className="flex -space-x-1">
                         {theme.swatch.map((color) => (

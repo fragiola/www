@@ -157,7 +157,7 @@ test("four features across, struck-out pills", async ({ page }) => {
     );
 });
 
-test("the showcase: a live demo, the theme switcher over it, kept whatever the site's theme, and See the code", async ({
+test("the showcase: a live demo, the theme switcher over it, of the site's scheme, and See the code", async ({
     page,
 }) => {
     const errors = collectErrors(page);
@@ -174,32 +174,44 @@ test("the showcase: a live demo, the theme switcher over it, kept whatever the s
     );
     const options = showcase.locator("[data-theme-option]");
     await expect(options).toHaveCount(4);
-    // swatches, and the page's theme as the initial one
+    // swatches; the page's theme (terminal, dark) is set aside on a light site: the first
+    // light theme (AGENTS.md rule 4)
     await expect(
         options.first().locator("span[aria-hidden] > span"),
     ).not.toHaveCount(0);
     await expect(
-        showcase.locator('[data-theme-option="terminal"]'),
+        showcase.locator('[data-theme-option="light"]'),
     ).toHaveAttribute("aria-pressed", "true");
     await expect(embed(showcase).locator("html")).toHaveAttribute(
         "data-example-theme",
-        "terminal",
+        "light",
     );
-    // a theme set by the page is kept whatever the site's theme
+    // the site goes dark: the page's theme comes back, by message
     await page.locator("[data-theme-toggle]:visible").first().click();
     await expect(page.locator("html")).toHaveClass(/\bdark\b/);
     await expect(embed(showcase).locator("html")).toHaveAttribute(
         "data-example-theme",
         "terminal",
     );
-    // another theme reaches the embed without a reload, and the link follows it
+    // a swatch of the other scheme switches the site's theme too, without a reload
     await showcase.locator('[data-theme-option="paper"]').click();
+    await expect(page.locator("html")).not.toHaveClass(/\bdark\b/);
     await expect(embed(showcase).locator("html")).toHaveAttribute(
         "data-example-theme",
         "paper",
     );
-    // messages arrive in order: the only theme the embed was sent is the switcher's, none for
-    // the site's dark
+    // back to dark, the page's theme comes back: the picked paper is set aside, not the page's
+    await page.locator("[data-theme-toggle]:visible").first().click();
+    await expect(embed(showcase).locator("html")).toHaveAttribute(
+        "data-example-theme",
+        "terminal",
+    );
+    await page.locator("[data-theme-toggle]:visible").first().click();
+    await expect(embed(showcase).locator("html")).toHaveAttribute(
+        "data-example-theme",
+        "paper",
+    );
+    // messages arrive in order: the site's dark, the switcher's, then the toggles' (no reload)
     const sent = await embed(showcase)
         .locator("html")
         .evaluate(() =>
@@ -207,7 +219,12 @@ test("the showcase: a live demo, the theme switcher over it, kept whatever the s
                 window as unknown as { messages: { type: string }[] }
             ).messages.filter((m) => m.type === "fragiola:example:theme"),
         );
-    expect(sent).toEqual([{ type: "fragiola:example:theme", theme: "paper" }]);
+    expect(sent).toEqual([
+        { type: "fragiola:example:theme", theme: "terminal" },
+        { type: "fragiola:example:theme", theme: "paper" },
+        { type: "fragiola:example:theme", theme: "terminal" },
+        { type: "fragiola:example:theme", theme: "paper" },
+    ]);
     expect(errors).toEqual([]);
     const code = showcase.getByTestId("see-the-code");
     await expect(code).toHaveText("See the code →");
@@ -426,7 +443,8 @@ test("query-builder's showcase, the nested groups, in every framework", async ({
     browser,
 }) => {
     // the query-builder fixture's showcase is its `nested-groups` (theme `light`), a flow example
-    // with no overlay, embedded by React, Vue and Angular (fixtures/README.md)
+    // with no overlay, embedded by React, Vue and Angular (fixtures/README.md). The site opens in
+    // dark: the page's light theme is set aside for the first dark one (AGENTS.md rule 4)
     for (const framework of ["react", "vue", "angular"]) {
         const page = await browser.newPage();
         await page.addInitScript((chosen) => {
@@ -443,7 +461,7 @@ test("query-builder's showcase, the nested groups, in every framework", async ({
         await expect(frame).toHaveAttribute("data-framework", framework);
         await expect(embed(block).getByTestId("stage")).toHaveAttribute(
             "data-example-theme",
-            "light",
+            "dark",
         );
         expect(errors).toEqual([]);
         await page.close();

@@ -10,7 +10,7 @@ import {
     useState,
 } from "react";
 import { ExampleFrame } from "@/components/example-frame";
-import { defaultTheme, useSiteScheme } from "@/components/example-theme";
+import { exampleTheme, useSiteScheme } from "@/components/example-theme";
 import { ProjectProvider, useFramework } from "@/components/framework";
 import { MissingFramework } from "@/components/missing-framework";
 import type { FeaturedExample } from "@/lib/projects";
@@ -32,7 +32,8 @@ import { claimLive, useLive, useLiveSection } from "./live-slot";
 //     holds more than one example iframe;
 //   - the stage keeps one height for every slide (the tallest manifest `height`), with a
 //     placeholder under the frame until it says ready, so switching never jumps;
-//   - the theme is the landing's `theme`, else the first theme of the site's scheme (rule 4);
+//   - the theme is the landing's `theme` while it is of the site's scheme, else the first theme
+//     of that scheme (rule 4);
 //     the framework is the site-wide choice (rule 7), an example missing in it says so;
 //   - a horizontal swipe on touch moves between slides; nothing animates, so reduced motion
 //     needs nothing more.
@@ -185,9 +186,7 @@ function Slide({
     const framework = slide.framework ?? chosen;
     const scheme = useSiteScheme();
     const variant = slide.variants[framework];
-    const theme =
-        slide.theme ??
-        (scheme ? defaultTheme(slide.themes, scheme) : undefined);
+    const theme = exampleTheme(slide.themes, scheme, slide.theme);
     const title = variant?.title ?? slide.project.title;
 
     return (
