@@ -1330,6 +1330,26 @@ describe("blocks (v1.9, §2, §3.3, §5.3, §5.6)", () => {
         ]);
     });
 
+    test("a block is the same in every framework", () => {
+        // ui in a second framework, whose manifest lists settings-panel as a gallery example
+        cpSync(path("ui/embed/react"), path("ui/embed/vue"), {
+            recursive: true,
+        });
+        editJson<{ frameworks: string[] }>("ui/project.json", (project) => {
+            project.frameworks.push("vue");
+        });
+        const vue = "ui/embed/vue/manifest.json";
+        editExamples(vue, (examples) => {
+            const settings = examples.find(
+                (example) => example.id === "settings-panel",
+            );
+            if (settings) delete settings.block;
+        });
+        expect(problems()).toContainEqual(
+            `${vue}:${lineOf(vue, '"id": "settings-panel"')}: example "settings-panel": a block in the project's other frameworks, but not here: a block is the same in every framework (§5.3)`,
+        );
+    });
+
     test("/blocks and /blocks/<category> links only when declared, to what exists", () => {
         const uiPage = "ui/docs/getting-started/installation.mdx";
         const line = append(

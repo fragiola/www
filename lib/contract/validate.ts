@@ -996,8 +996,17 @@ function checkBlocks(context: Context) {
         if (!manifest) continue;
         for (const example of manifest.examples) {
             const block = context.blocks.get(example.id);
-            if (!block || !example.block) continue;
+            if (!block) continue;
             const where = context.lines.get(manifestFile)?.("id", example.id);
+            if (!example.block) {
+                // a block in one framework and a gallery entry in another
+                problems.push({
+                    file: manifestFile,
+                    line: where,
+                    message: `example "${example.id}": a block in the project's other frameworks, but not here: a block is the same in every framework (§5.3)`,
+                });
+                continue;
+            }
             const missing = [
                 ...(context.registry.has(block.item) ? [] : ["r/"]),
                 ...extraBases(project).flatMap((base) =>
@@ -1512,14 +1521,19 @@ function brokenBlocksLink(
     }
     if (
         category !== undefined &&
-        !blocks.categories?.some((entry) => entry.id === category)
+        !(
+            Array.isArray(blocks.categories) &&
+            blocks.categories.some((entry) => entry?.id === category)
+        )
     ) {
         return `${written}: no block category "${category}" in project.json blocks.categories`;
     }
     if (hash === undefined) return undefined;
     const on =
         category === undefined
-            ? (blocks.featured ?? []).includes(hash) && context.blocks.has(hash)
+            ? isStringArray(blocks.featured) &&
+              blocks.featured.includes(hash) &&
+              context.blocks.has(hash)
             : context.blocks.get(hash)?.category === category;
     return on
         ? undefined
