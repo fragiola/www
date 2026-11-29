@@ -1,7 +1,14 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { collectErrors, DOCKABLE, expectReady, PROJECTS, UI } from "./helpers";
+import {
+    collectErrors,
+    DOCKABLE,
+    expectCleanExit,
+    expectReady,
+    PROJECTS,
+    UI,
+} from "./helpers";
 
 // The pages (§3), ported from dockable's docs e2e/docs.spec.ts: the static search, the pages
 // rendering without errors, the <Example> card, no broken internal link in the export; plus the
@@ -573,6 +580,18 @@ test("the project switcher lists every project, marks the current one and goes t
     await expect(page).toHaveURL(/\/ui\/docs\/getting-started\//);
     await expect(page.getByTestId("project-switcher")).toContainText(
         UI.project.title,
+    );
+});
+
+test("the project switcher closes without flashing: its fade only falls, then it unmounts", async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("dockable/docs/getting-started/installation/");
+    const trigger = page.getByTestId("project-switcher");
+    await trigger.focus();
+    await expectCleanExit(page, '[data-testid="project-switcher-menu"]', () =>
+        trigger.press("Enter"),
     );
 });
 

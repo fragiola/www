@@ -1,5 +1,12 @@
 import { expect, type Page, test } from "@playwright/test";
-import { collectErrors, DOCKABLE, expectReady, PROJECTS, UI } from "./helpers";
+import {
+    collectErrors,
+    DOCKABLE,
+    expectCleanExit,
+    expectReady,
+    PROJECTS,
+    UI,
+} from "./helpers";
 
 // The site header (components/site-header.tsx): the same on the landings and the gallery — the
 // wordmark, the Projects menu (Fragiola UI's navigation-menu), the project's own context under
@@ -143,6 +150,17 @@ test("the Projects menu works from the keyboard", async ({ page }) => {
     await page.keyboard.press("ArrowDown");
     await expect(list).toBeVisible();
     await page.keyboard.press("Escape");
+});
+
+test("the Projects menu closes without flashing: its fade only falls, then it unmounts", async ({
+    page,
+}) => {
+    await page.goto("");
+    const trigger = site(page).getByRole("button", { name: "Projects" });
+    await trigger.focus();
+    await expectCleanExit(page, '[data-slot="navigation-menu-popup"]', () =>
+        trigger.press("Enter"),
+    );
 });
 
 test("small screens: the header collapses into a menu", async ({ page }) => {

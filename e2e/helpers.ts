@@ -182,3 +182,95 @@ export async function setSiteTheme(page: Page, theme: "light" | "dark") {
         } catch {}
     }, theme);
 }
+
+/**
+ * A popup's keyframe exit, frame by frame (fragiola/ui's examples/react/scripts/check-embeds.ts):
+ * `open` opens it, Escape closes it, and its opacity is sampled every animation frame until it
+ * unmounts. Once it starts falling it must never rise again: a rise is the popup shown again for
+ * a frame (tw-animate-css's `animate-out` fills `none`, so without `data-closed:fill-mode-forwards`
+ * an element still mounted after its exit is back at opacity 1), the exit slowed down so that
+ * no frame budget can skip it. Then it is reopened during its
+ * exit and must end open and fully shown (the forwards fill is gated on `data-closed`).
+ */
+export async function expectCleanExit(
+    page: Page,
+    popup: string,
+    open: () => Promise<unknown>,
+) {
+    const openPopup = async () => {
+        await open();
+        await page.locator(popup).first().waitFor({ state: "visible" });
+        // let the entrance end
+        await page.waitForTimeout(400);
+    };
+
+    await openPopup();
+    // the exit played at a quarter speed (Chromium's animation timeline, through CDP): a busy page
+    // (the landing's WebGL scene, parallel workers) can starve the frames, and a 150ms fade then
+    // ends between two samples. The base still unmounts when the animation ends, so a late
+    // unmount shows the same way.
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Animation.enable");
+    await cdp.send("Animation.setPlaybackRate", { playbackRate: 0.25 });
+    // sample from before the Escape, so the exit's first frame is seen
+    await page.evaluate((selector) => {
+        const el = document.querySelector<HTMLElement>(selector);
+        (window as unknown as { exit?: Promise<unknown> }).exit = (async () => {
+            if (!el) return null;
+            const opacities: number[] = [];
+            const start = performance.now();
+            while (el.isConnected && performance.now() - start < 4000) {
+                await new Promise(requestAnimationFrame);
+                if (el.isConnected)
+                    opacities.push(Number(getComputedStyle(el).opacity));
+            }
+            return { opacities, gone: !el.isConnected };
+        })();
+    }, popup);
+    await page.keyboard.press("Escape");
+    const exit = (await page.evaluate(
+        () => (window as unknown as { exit: Promise<unknown> }).exit,
+    )) as { opacities: number[]; gone: boolean } | null;
+    await cdp.send("Animation.setPlaybackRate", { playbackRate: 1 });
+    await cdp.detach();
+    expect(exit, `no ${popup}`).not.toBeNull();
+    if (!exit) return;
+    const frames = exit.opacities.map((o) => o.toFixed(2)).join(" ");
+    expect(exit.gone, `${popup} still mounted after 4s`).toBe(true);
+    // once falling, never rising: monotonic, not timed, so a slow frame cannot fail it
+    let lowest = Number.POSITIVE_INFINITY;
+    let started = false;
+    for (const [i, opacity] of exit.opacities.entries()) {
+        if (opacity < 0.99) started = true;
+        if (started) {
+            expect(
+                opacity,
+                `opacity rose at frame ${i} after falling (${frames})`,
+            ).toBeLessThanOrEqual(lowest + 0.01);
+            lowest = Math.min(lowest, opacity);
+        }
+    }
+    expect(started, `opacity never fell before unmounting (${frames})`).toBe(
+        true,
+    );
+
+    // reopened during its exit: it animates in and ends fully shown
+    await openPopup();
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(40);
+    await open();
+    await expect
+        .poll(() =>
+            page.evaluate(
+                (selector) =>
+                    [...document.querySelectorAll<HTMLElement>(selector)].some(
+                        (el) =>
+                            el.hasAttribute("data-open") &&
+                            Number(getComputedStyle(el).opacity) > 0.99,
+                    ),
+                popup,
+            ),
+        )
+        .toBe(true);
+    await page.keyboard.press("Escape");
+}
