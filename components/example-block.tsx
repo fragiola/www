@@ -16,6 +16,7 @@ import { AdapterRow } from "@/components/landing/adapters";
 import { MissingFramework } from "@/components/missing-framework";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 import { cn } from "@/lib/cn";
+import { withQuery } from "@/lib/contract/links";
 import type { ExampleVariant, ThemeSummary } from "@/lib/projects";
 
 // the panel (and the code block it renders with) loads when it first opens
@@ -37,14 +38,6 @@ const CodePanel = dynamic(
 // The framework is the site's choice unless the page pins one; an example the chosen framework
 // does not have says so. The theme is the page's `theme`, else the site scheme's default, and
 // follows the site when it changes.
-
-/** A link with a query, before its hash (a block's link ends with `#<id>`, v1.9). */
-function withQuery(href: string, query: string): string {
-    const at = href.indexOf("#");
-    return at < 0
-        ? `${href}${query}`
-        : `${href.slice(0, at)}${query}${href.slice(at)}`;
-}
 
 export interface ExampleBlockProps {
     slug: string;
@@ -122,6 +115,7 @@ export function ExampleBlock({
             <MissingFramework
                 slug={slug}
                 id={id}
+                href={gallery}
                 framework={framework}
                 variants={variants}
                 className="my-6"

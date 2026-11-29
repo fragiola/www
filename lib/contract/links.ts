@@ -166,6 +166,14 @@ export function blockHref(slug: string, category: string, id: string): string {
     return `${blocksHref(slug, category)}#${id}`;
 }
 
+/** A site URL with a query (`?…`), before its hash: a block's ends with `#<id>` (v1.9). */
+export function withQuery(href: string, query: string): string {
+    const at = href.indexOf("#");
+    return at < 0
+        ? `${href}${query}`
+        : `${href.slice(0, at)}${query}${href.slice(at)}`;
+}
+
 /**
  * The URL of a project's Create page app (§5.5): `create.html` itself, the theme in the query for
  * the first paint (a "clean URLs" server may drop it; the `theme` message after `ready` follows).

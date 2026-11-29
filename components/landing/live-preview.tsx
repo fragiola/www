@@ -234,6 +234,7 @@ function Slide({
                     <MissingFramework
                         slug={slide.project.slug}
                         id={slide.id}
+                        href={slide.gallery}
                         framework={framework}
                         variants={slide.variants}
                         className="m-6"
