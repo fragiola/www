@@ -30,6 +30,7 @@ import {
     LIMITS,
     type Manifest,
     type ManifestBlock,
+    type ManifestExample,
     type ProjectInfo,
     plainText,
     type RegistryIndex,
@@ -206,6 +207,107 @@ function readJsonFile<T>(
         });
         return undefined;
     }
+}
+
+/** The 1-based line and column of an offset of a text. */
+function positionOf(
+    text: string,
+    offset: number,
+): { line: number; column: number } {
+    const before = text.slice(0, offset);
+    return {
+        line: before.split("\n").length,
+        column: offset - before.lastIndexOf("\n"),
+    };
+}
+
+/**
+ * Where each item of the first `"key": [ … ]` array of a JSON text starts, in order (strings,
+ * nested arrays and objects skipped): the place of an item that has no key of its own to find.
+ */
+function arrayItemPositions(
+    text: string,
+    key: string,
+): { line: number; column: number }[] {
+    const match = new RegExp(`"${escapeRegExp(key)}"\\s*:\\s*\\[`).exec(text);
+    if (!match) return [];
+    const starts: number[] = [];
+    let depth = 0;
+    let expecting = true;
+    for (let i = match.index + match[0].length; i < text.length; i++) {
+        const char = text[i] ?? "";
+        if (/\s/.test(char)) continue;
+        if (depth === 0) {
+            if (char === "]") break;
+            if (char === ",") {
+                expecting = true;
+                continue;
+            }
+            if (expecting) {
+                starts.push(i);
+                expecting = false;
+            }
+        }
+        if (char === '"') {
+            for (i++; i < text.length && text[i] !== '"'; i++) {
+                if (text[i] === "\\") i++;
+            }
+        } else if (char === "[" || char === "{") depth++;
+        else if (char === "]" || char === "}") depth--;
+    }
+    return starts.map((offset) => positionOf(text, offset));
+}
+
+/**
+ * A manifest's shape (§5.3): `files` a map, `examples` an array of objects. Each break is a
+ * problem at its place, never a throw. Returns the manifest with its object examples only (what
+ * every later check reads), or undefined when `files` or `examples` is not of its kind.
+ */
+function manifestShape(
+    manifest: JsonFile<Manifest>,
+    file: string,
+    problems: Problem[],
+): Manifest | undefined {
+    const value: unknown = manifest.value;
+    if (!isObject(value)) {
+        problems.push({
+            file,
+            line: 1,
+            message: `is ${JSON.stringify(value)}: a manifest needs a files map and an examples array (§5.3)`,
+        });
+        return undefined;
+    }
+    let ok = true;
+    if (!isObject(value.files)) {
+        problems.push({
+            file,
+            line: manifest.lineOf("files"),
+            message: `files is ${JSON.stringify(value.files) ?? "missing"}: a manifest needs a files map (§5.3)`,
+        });
+        ok = false;
+    }
+    if (!Array.isArray(value.examples)) {
+        problems.push({
+            file,
+            line: manifest.lineOf("examples"),
+            message: `examples is ${JSON.stringify(value.examples) ?? "missing"}: a manifest needs an examples array (§5.3)`,
+        });
+        return undefined;
+    }
+    const places = arrayItemPositions(manifest.text, "examples");
+    const examples: ManifestExample[] = [];
+    for (const [index, example] of (value.examples as unknown[]).entries()) {
+        if (isObject(example)) {
+            examples.push(example as unknown as ManifestExample);
+            continue;
+        }
+        problems.push({
+            file,
+            ...places[index],
+            message: `examples[${index}] is ${JSON.stringify(example)}: an example is an object (§5.3)`,
+        });
+    }
+    return ok ? { ...(value as unknown as Manifest), examples } : undefined;
 }
 
 // ─── one export ──────────────────────────────────────────────────────────────
@@ -794,18 +896,8 @@ function checkEmbed(context: Context, framework: string) {
     const manifest = readJsonFile<Manifest>(dir, manifestFile, problems);
     if (!manifest) return;
     context.lines.set(manifestFile, manifest.lineOf);
-    const { value } = manifest;
-    if (
-        typeof value.files !== "object" ||
-        value.files === null ||
-        !Array.isArray(value.examples)
-    ) {
-        problems.push({
-            file: manifestFile,
-            message: "needs a files map and an examples array (§5.3)",
-        });
-        return;
-    }
+    const value = manifestShape(manifest, manifestFile, problems);
+    if (!value) return;
     for (const [path, file] of Object.entries(value.files)) {
         if (!isString(file?.lang) || typeof file?.content !== "string") {
             problems.push({
@@ -1049,10 +1141,10 @@ function checkBaseEmbeds(context: Context, framework: string) {
         checkBase(context, index, `/${slug}/${root}/`);
         const manifestFile = `${root}/manifest.json`;
         const manifest = readJsonFile<Manifest>(dir, manifestFile, problems);
-        if (!manifest || !Array.isArray(manifest.value.examples)) continue;
-        const own = new Set(
-            manifest.value.examples.map((example) => example.id),
-        );
+        if (!manifest) continue;
+        const value = manifestShape(manifest, manifestFile, problems);
+        if (!value) continue;
+        const own = new Set(value.examples.map((example) => example.id));
         const missing = [...ids].filter((id) => !own.has(id));
         const extra = [...own].filter((id) => !ids.has(id));
         if (missing.length > 0 || extra.length > 0) {
@@ -1067,7 +1159,7 @@ function checkBaseEmbeds(context: Context, framework: string) {
                 .get(framework)
                 ?.examples.map((example) => [example.id, example.block]),
         );
-        for (const example of manifest.value.examples) {
+        for (const example of value.examples) {
             if (!ids.has(example.id)) continue;
             const own = example.block;
             const theirs = blocks.get(example.id);
