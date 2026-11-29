@@ -19,7 +19,7 @@ import {
     ViewportToggle,
 } from "@/components/blocks/viewport-toggle";
 import { ExampleFrame } from "@/components/example-frame";
-import { defaultTheme, useSiteScheme } from "@/components/example-theme";
+import { exampleTheme, useSiteScheme } from "@/components/example-theme";
 import {
     setFramework,
     useFramework,
@@ -146,7 +146,7 @@ export function BlockViewer({
     const [row, rowWidth] = useWidth<HTMLDivElement>();
 
     const variant = block.variants[framework];
-    const theme = picked ?? (scheme ? defaultTheme(themes, scheme) : undefined);
+    const theme = exampleTheme(themes, scheme, picked);
     const selectedTheme = themes.find((t) => t.name === theme);
     // the widest the preview can be: the row, less the handle
     const max = Math.max(rowWidth - HANDLE, MIN_PREVIEW_WIDTH);

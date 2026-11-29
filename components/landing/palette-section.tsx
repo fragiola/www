@@ -2,7 +2,7 @@
 
 import { useRef } from "react";
 import { ExampleFrame } from "@/components/example-frame";
-import { defaultTheme, useSiteScheme } from "@/components/example-theme";
+import { exampleTheme, useSiteScheme } from "@/components/example-theme";
 import { ProjectProvider, useFramework } from "@/components/framework";
 import { MissingFramework } from "@/components/missing-framework";
 import type { FeaturedExample } from "@/lib/projects";
@@ -39,9 +39,7 @@ function PaletteStage({ example }: { example: FeaturedExample }) {
     const framework = example.framework ?? chosen;
     const scheme = useSiteScheme();
     const variant = example.variants[framework];
-    const theme =
-        example.theme ??
-        (scheme ? defaultTheme(example.themes, scheme) : undefined);
+    const theme = exampleTheme(example.themes, scheme, example.theme);
     const height = example.height ?? variant?.height ?? DEFAULT_HEIGHT;
     const title = variant?.title ?? example.project.title;
     return (

@@ -10,7 +10,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useState } from "react";
 import { ExampleFrame } from "@/components/example-frame";
-import { defaultTheme, useSiteScheme } from "@/components/example-theme";
+import { exampleTheme, useSiteScheme } from "@/components/example-theme";
 import { useFramework } from "@/components/framework";
 import { AdapterRow } from "@/components/landing/adapters";
 import { MissingFramework } from "@/components/missing-framework";
@@ -81,14 +81,11 @@ export function ExampleBlock({
     const scheme = useSiteScheme();
     const [code, setCode] = useState(false);
     const [resetKey, setResetKey] = useState(0);
-    // showcase: the theme the reader picked, over the page's and the site's
+    // showcase: the theme the reader picked, over the page's, each only within the site's scheme
     const [picked, setPicked] = useState<string>();
     const gallery = href ?? `/${slug}/examples/${id}/`;
     const variant = variants[framework];
-    const theme =
-        picked ??
-        fixedTheme ??
-        (scheme ? defaultTheme(themes, scheme) : undefined);
+    const theme = exampleTheme(themes, scheme, picked, fixedTheme);
 
     if (kind === "card") {
         const shown = variant ?? Object.values(variants)[0];

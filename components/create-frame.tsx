@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { defaultTheme, useSiteScheme } from "@/components/example-theme";
+import { exampleTheme, useSiteScheme } from "@/components/example-theme";
 import { cn } from "@/lib/cn";
 import { createAppHref } from "@/lib/contract/links";
 import type { ThemeSummary } from "@/lib/projects";
@@ -43,7 +43,7 @@ export function CreateFrame({
     const frame = useRef<HTMLIFrameElement>(null);
     // undefined until mounted: never in the server's HTML
     const scheme = useSiteScheme();
-    const theme = scheme ? defaultTheme(themes, scheme) : undefined;
+    const theme = exampleTheme(themes, scheme);
     const themeScheme = themes.find((t) => t.name === theme)?.scheme ?? scheme;
     // the theme the frame was loaded with: the first one known
     const [loadedWith, setLoadedWith] = useState(theme);
