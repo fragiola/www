@@ -1,0 +1,71 @@
+{
+    "files": {
+        "basic/index.ts": {
+            "lang": "ts",
+            "content": "import { Component } from \"@angular/core\";\nimport { QueryBuilderRule } from \"@fragiola/query-builder-angular\";\n\n// Basic: a placeholder source of the www fixture.\n@Component({\n    selector: \"app-example\",\n    imports: [QueryBuilderRule],\n    template: `<div fragiolaQueryBuilderRule></div>`,\n})\nexport class Example {}\n"
+        },
+        "nested-groups/index.ts": {
+            "lang": "ts",
+            "content": "import { Component } from \"@angular/core\";\nimport { QueryBuilderGroup } from \"@fragiola/query-builder-angular\";\n\n// Nested groups: a placeholder source of the www fixture.\n@Component({\n    selector: \"app-example\",\n    imports: [QueryBuilderGroup],\n    template: `<div fragiolaQueryBuilderGroup></div>`,\n})\nexport class Example {}\n"
+        },
+        "export-sql/index.ts": {
+            "lang": "ts",
+            "content": "import { Component } from \"@angular/core\";\nimport { QueryBuilderRoot } from \"@fragiola/query-builder-angular\";\n\n// Export to SQL: a placeholder source of the www fixture.\n@Component({\n    selector: \"app-example\",\n    imports: [QueryBuilderRoot],\n    template: `<div fragiolaQueryBuilderRoot></div>`,\n})\nexport class Example {}\n"
+        }
+    },
+    "examples": [
+        {
+            "id": "basic",
+            "title": "Basic",
+            "description": "A query of rules joined by a combinator: you render the field, operator and value controls, and the part hooks wire them.",
+            "level": "basics",
+            "order": 1,
+            "features": [
+                "QueryBuilder.Root",
+                "Group",
+                "Rules",
+                "Rule",
+                "useRuleField"
+            ],
+            "docs": "/docs/getting-started/first-query-builder",
+            "layout": "flow",
+            "height": 420,
+            "files": ["basic/index.ts"],
+            "registry": [],
+            "packages": ["@fragiola/query-builder-angular"]
+        },
+        {
+            "id": "nested-groups",
+            "title": "Nested groups",
+            "description": "Groups inside groups, each with its own combinator and a NOT toggle, drawn with branch lines: the recursion is yours.",
+            "level": "basics",
+            "order": 2,
+            "features": [
+                "Rules children function",
+                "Combinator",
+                "Not",
+                "group.add"
+            ],
+            "docs": "/docs/getting-started/introduction",
+            "layout": "flow",
+            "height": 420,
+            "files": ["nested-groups/index.ts"],
+            "registry": [],
+            "packages": ["@fragiola/query-builder-angular"]
+        },
+        {
+            "id": "export-sql",
+            "title": "Export to SQL",
+            "description": "The query as SQL, parameterized by default, in five dialects: values become placeholders, only configured fields are written.",
+            "level": "data",
+            "order": 1,
+            "features": ["formatSql", "params", "dialect"],
+            "docs": "/docs/getting-started/first-query-builder",
+            "layout": "flow",
+            "height": 520,
+            "files": ["export-sql/index.ts"],
+            "registry": [],
+            "packages": ["@fragiola/query-builder-angular"]
+        }
+    ]
+}

@@ -1,0 +1,10 @@
+{
+    "contract": 1,
+    "slug": "query-builder",
+    "title": "Query Builder",
+    "description": "A headless, accessible query builder for React, Vue and Angular: nested groups, keyboard, drag and drop, validation as data, SQL, MongoDB, JsonLogic and CEL.",
+    "frameworks": ["react", "vue", "angular"],
+    "defaultFramework": "react",
+    "repository": "https://github.com/fragiola/query-builder",
+    "keywords": ["query builder", "headless ui", "sql"]
+}
