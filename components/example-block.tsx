@@ -16,6 +16,7 @@ import { AdapterRow } from "@/components/landing/adapters";
 import { MissingFramework } from "@/components/missing-framework";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 import { cn } from "@/lib/cn";
+import { withQuery } from "@/lib/contract/links";
 import type { ExampleVariant, ThemeSummary } from "@/lib/projects";
 
 // the panel (and the code block it renders with) loads when it first opens
@@ -55,6 +56,8 @@ export interface ExampleBlockProps {
     label?: string;
     /** showcase: the project's adapters (v1.5), drawn above it, and the frameworks with docs */
     adapters?: { list: string[]; frameworks: string[] };
+    /** where the example is read: its gallery entry, else (a block, v1.9) its Blocks page */
+    href?: string;
 }
 
 const toolButton =
@@ -71,6 +74,7 @@ export function ExampleBlock({
     variant: kind,
     label,
     adapters,
+    href,
 }: ExampleBlockProps) {
     const chosen = useFramework();
     const framework = pinned ?? chosen;
@@ -79,7 +83,7 @@ export function ExampleBlock({
     const [resetKey, setResetKey] = useState(0);
     // showcase: the theme the reader picked, over the page's and the site's
     const [picked, setPicked] = useState<string>();
-    const gallery = `/${slug}/examples/${id}/`;
+    const gallery = href ?? `/${slug}/examples/${id}/`;
     const variant = variants[framework];
     const theme =
         picked ??
@@ -111,6 +115,7 @@ export function ExampleBlock({
             <MissingFramework
                 slug={slug}
                 id={id}
+                href={gallery}
                 framework={framework}
                 variants={variants}
                 className="my-6"
@@ -167,7 +172,7 @@ export function ExampleBlock({
                         buttonClassName="inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-palette-accent/85 text-xs outline-none hover:bg-palette-soft focus-visible:ring-2 focus-visible:ring-palette-ring aria-pressed:bg-palette-soft aria-pressed:text-palette-contrast"
                     />
                     <Link
-                        href={`${gallery}?${query}`}
+                        href={withQuery(gallery, `?${query}`)}
                         data-testid="see-the-code"
                         className="ms-auto text-palette-contrast text-sm underline-offset-4 hover:underline"
                     >
@@ -215,7 +220,10 @@ export function ExampleBlock({
                         Reset
                     </button>
                     <Link
-                        href={`${gallery}${pinned ? `?framework=${pinned}` : ""}`}
+                        href={withQuery(
+                            gallery,
+                            pinned ? `?framework=${pinned}` : "",
+                        )}
                         className={toolButton}
                     >
                         <SquareArrowOutUpRight

@@ -32,8 +32,8 @@ import { AI_SPACE, MCP_PATH, SKILLS_PATH } from "@/lib/site-paths";
 // - the sidebar's first row: the wordmark (→ /), then Fumadocs' collapse toggle;
 // - its top: the AI agents links (a subtitle and two sidebar rows into the AI agents docs, the
 //   same on every page, so it is plain that agents can build with Fragiola), the project switcher (every project of projects.json, Fragiola UI's dropdown-menu,
-//   copied from ui's registry), the search field, the project's Docs | Examples (| Create, when
-//   it declares a Create page, v1.6: beside its other sections, as in the header), the framework
+//   copied from ui's registry), the search field, the project's Docs | Examples (| Blocks, v1.9,
+//   | Create, v1.6, when it declares them: beside its other sections, as in the header), the framework
 //   select when the project has several;
 // - its footer: the project's GitHub and Fragiola's;
 // - the theme toggle in the panel's top-right corner (DocsCorner), and on small screens in
@@ -180,8 +180,9 @@ function DocsAgentLinks() {
 }
 
 function DocsTabs({ current }: { current: HeaderContext }) {
+    // each as wide as its label needs: four (Docs, Examples, Blocks, Create) fit the sidebar
     const tab =
-        "flex flex-1 items-center justify-center rounded-sm px-2 py-1 font-medium text-sm transition-colors focus-visible:outline-2 focus-visible:outline-fd-ring";
+        "flex flex-auto items-center justify-center rounded-sm px-1 py-1 font-medium text-sm transition-colors focus-visible:outline-2 focus-visible:outline-fd-ring";
     return (
         <nav
             aria-label={`${current.title} sections`}
@@ -206,6 +207,17 @@ function DocsTabs({ current }: { current: HeaderContext }) {
                     )}
                 >
                     Examples
+                </NextLink>
+            ) : null}
+            {current.blocksUrl ? (
+                <NextLink
+                    href={current.blocksUrl}
+                    className={cn(
+                        tab,
+                        "text-fd-muted-foreground hover:bg-fd-accent/60 hover:text-fd-foreground",
+                    )}
+                >
+                    Blocks
                 </NextLink>
             ) : null}
             {current.createUrl ? (

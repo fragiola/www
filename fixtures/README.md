@@ -1,6 +1,6 @@
 # Fixtures
 
-One minimal site export per project of `projects.json`, following the contract v1.8
+One minimal site export per project of `projects.json`, following the contract v1.9
 (`../CONTRACT.md`). `pnpm sources:fixtures` copies them into `.sources-fixtures/` (never
 `.sources/`, which holds the projects' exports), and the tests build the site from them
 (`pnpm e2e:build`), so the suite needs no project repo and runs against content it controls.
@@ -27,6 +27,14 @@ For v1.8 ui's `project.json` declares two `bases`: Fragiola Primitives (the defa
 `embed/react/`) and Base UI, whose registry is a copy at `r/base/` and whose embed app is the same
 app at `embed/react/base/`, built for that base and marking its root `data-fixture-base="base"`
 for the tests. No other fixture declares bases, so both cases are built.
+
+For v1.9 ui's `project.json` declares `blocks`: two categories, `authentication` (`login-form`
+and `sign-in-dialog`) and `settings` (`settings-panel`), all three featured (the dialog first).
+They are `fill` examples of the ui manifests, on both bases, with a `block` naming a
+`registry:block` item of the same name in `r/` and `r/base/`: `settings-panel` has three files
+(its code panel's file tree), and `sign-in-dialog` is an `"overlay": true` example of the fixture
+app (promoted from the Blocks page). No other fixture declares blocks, so both cases are built, and
+the gallery lists none of the three.
 
 For v1.7 dockable's landing `Hero` orders its actions examples, then the agent (`/ai`, the site's
 AI agents docs), then the docs; every landing gets the agent band (after dockable's, data-grid's,

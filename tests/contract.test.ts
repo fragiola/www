@@ -444,7 +444,7 @@ describe("search and sharing (§2, §3.2, §3.4, §5.1, v1.2)", () => {
         const notAnId = (value: string) =>
             `dockable/project.json:11: adapters: ${value} is not an id: lowercase letters, digits and dashes, like "vanilla" or "react" (§2)`;
         expect(problems()).toEqual([
-            "ui/project.json:38: adapters must list 1–12 adapters (§2)",
+            "ui/project.json:59: adapters must list 1–12 adapters (§2)",
             notAnId('"React"'),
             'dockable/project.json:11: adapters: "vanilla" is listed twice (§2)',
             notAnId("3"),
@@ -455,7 +455,7 @@ describe("search and sharing (§2, §3.2, §3.4, §5.1, v1.2)", () => {
             project.adapters = ["vanilla", "svelte"];
         });
         expect(problems()).toContain(
-            'ui/project.json:38: adapters: "react" is in frameworks but not in adapters (§2)',
+            'ui/project.json:59: adapters: "react" is in frameworks but not in adapters (§2)',
         );
     });
 
@@ -880,7 +880,7 @@ describe("project, manifests and examples.json (§2, §4, §5)", () => {
             project.contract = 0;
         });
         expect(problems()).toEqual([
-            "dockable/project.json:2: contract 0: www implements contract 1 (v1.8)",
+            "dockable/project.json:2: contract 0: www implements contract 1 (v1.9)",
         ]);
     });
 
@@ -1108,6 +1108,301 @@ describe("bases (v1.8, §2, §5.6, §7)", () => {
         });
         expect(problems()).toContain(
             'dockable/r/base/cn.json: registry item "cn" of the base "base" is exported by both "ui" and "dockable": /r/base/ is shared by every project (§7)',
+        );
+    });
+});
+
+describe("blocks (v1.9, §2, §3.3, §5.3, §5.6)", () => {
+    // ui's fixture declares a Blocks page: two categories (authentication: login-form and
+    // sign-in-dialog; settings: settings-panel, three files), all three featured, on both bases
+    type Blocks = {
+        title?: unknown;
+        description?: unknown;
+        categories?: unknown;
+        featured?: unknown;
+        [key: string]: unknown;
+    };
+    type Example = { id: string; block?: unknown; [key: string]: unknown };
+    const MANIFEST = "ui/embed/react/manifest.json";
+    const BASE_MANIFEST = "ui/embed/react/base/manifest.json";
+    const editBlocks = (edit: (blocks: Blocks) => void) =>
+        editJson<{ blocks: Blocks }>("ui/project.json", (project) =>
+            edit(project.blocks),
+        );
+    const editExamples = (file: string, edit: (examples: Example[]) => void) =>
+        editJson<{ examples: Example[] }>(file, (manifest) =>
+            edit(manifest.examples),
+        );
+    /** The 1-based line of the first line of a copied file that contains `text`. */
+    const lineOf = (file: string, text: string) =>
+        readFileSync(path(file), "utf-8")
+            .split("\n")
+            .findIndex((line) => line.includes(text)) + 1;
+    /** ui without blocks: no declaration, no block example (a v1.8 export) */
+    function withoutBlocks() {
+        editJson<Record<string, unknown>>("ui/project.json", (project) => {
+            delete project.blocks;
+        });
+        for (const file of [MANIFEST, BASE_MANIFEST]) {
+            editExamples(file, (examples) => {
+                for (const example of examples) delete example.block;
+            });
+        }
+    }
+
+    test("the fixtures' blocks are valid", () => {
+        expect(problems()).toEqual([]);
+    });
+
+    test("a v1.8 export, with no blocks, stays valid", () => {
+        withoutBlocks();
+        expect(problems()).toEqual([]);
+    });
+
+    test("blocks: the shape, the lengths and the fields", () => {
+        editBlocks((blocks) => {
+            blocks.title = "B".repeat(61);
+            blocks.description = "Too short.";
+            blocks.href = "/blocks";
+        });
+        const at = lineOf("ui/project.json", '"blocks"');
+        expect(problems()).toEqual([
+            `ui/project.json:${at}: blocks: "href" is not a field: title, description, categories and featured (§2)`,
+            `ui/project.json:${at}: blocks: title is 61 characters: at most 60 (§2)`,
+            `ui/project.json:${at}: blocks: description is 10 characters: 50–160 (§2)`,
+        ]);
+        editJson<Record<string, unknown>>("ui/project.json", (project) => {
+            project.blocks = "Blocks";
+        });
+        expect(problems()).toContainEqual(
+            `ui/project.json:${lineOf("ui/project.json", '"blocks"')}: blocks: "Blocks" is not { "title", "description", "categories", "featured" } (§2)`,
+        );
+    });
+
+    test("categories: ids, titles and descriptions, unique ids", () => {
+        editBlocks((blocks) => {
+            blocks.categories = [
+                ...(blocks.categories as unknown[]),
+                { id: "Settings", title: "Bad", description: "Too short." },
+                {
+                    id: "settings",
+                    title: "Again",
+                    description:
+                        "The settings category, listed a second time under the same id.",
+                },
+                {
+                    id: "featured",
+                    title: "Featured",
+                    description:
+                        "Featured is the landing page of the Blocks page, never a category.",
+                },
+            ];
+        });
+        const found = problems();
+        const at = (id: string) => lineOf("ui/project.json", `"id": "${id}"`);
+        expect(found).toEqual(
+            expect.arrayContaining([
+                `ui/project.json:${at("Settings")}: blocks: category "Settings" is not an id: lowercase letters, digits and dashes, and not "featured" (§2)`,
+                `ui/project.json:${at("Settings")}: blocks: category "Settings": description is 10 characters: 50–160 (§2)`,
+                `ui/project.json:${at("settings")}: blocks: category "settings" is listed twice (§2)`,
+                `ui/project.json:${at("featured")}: blocks: category "featured" is not an id: lowercase letters, digits and dashes, and not "featured" (§2)`,
+            ]),
+        );
+        editBlocks((blocks) => {
+            blocks.categories = [];
+        });
+        expect(problems()).toContainEqual(
+            expect.stringMatching(
+                /^ui\/project\.json:\d+: blocks: categories must list at least one category \(§2\)$/,
+            ),
+        );
+    });
+
+    test("every category has a block; featured names block examples, once each", () => {
+        editBlocks((blocks) => {
+            (blocks.categories as unknown[]).push({
+                id: "marketing",
+                title: "Marketing",
+                description:
+                    "Hero sections and pricing tables, declared here without a single block.",
+            });
+            blocks.featured = ["login-form", "login-form", "clickable", "nope"];
+        });
+        const featured = lineOf("ui/project.json", '"featured"');
+        expect(problems()).toEqual([
+            `ui/project.json:${featured}: blocks: featured: "login-form" is listed twice (§2)`,
+            `ui/project.json:${lineOf("ui/project.json", '"id": "marketing"')}: blocks: category "marketing" has no block: every category has at least one (§2)`,
+            `ui/project.json:${featured}: blocks: featured "clickable" is not a block example (§2)`,
+            `ui/project.json:${featured}: blocks: featured "nope" is not a block example (§2)`,
+        ]);
+        editBlocks((blocks) => {
+            blocks.featured = [];
+        });
+        expect(problems()).toContainEqual(
+            `ui/project.json:${lineOf("ui/project.json", '"featured"')}: blocks: featured must list at least one block example id (§2)`,
+        );
+    });
+
+    test("blocks need a block example, and a block example needs blocks", () => {
+        for (const file of [MANIFEST, BASE_MANIFEST]) {
+            editExamples(file, (examples) => {
+                for (const example of examples) delete example.block;
+            });
+        }
+        expect(problems()).toEqual([
+            `ui/project.json:${lineOf("ui/project.json", '"blocks"')}: blocks: no manifest example is a block: the Blocks page needs at least one (an example's block, §2, §5.3)`,
+        ]);
+        rmSync(path(MANIFEST));
+        cpSync(join(FIXTURES, "ui/embed/react/manifest.json"), path(MANIFEST));
+        rmSync(path(BASE_MANIFEST));
+        cpSync(
+            join(FIXTURES, "ui/embed/react/base/manifest.json"),
+            path(BASE_MANIFEST),
+        );
+        editJson<Record<string, unknown>>("ui/project.json", (project) => {
+            delete project.blocks;
+        });
+        expect(problems()).toContainEqual(
+            `${MANIFEST}:${lineOf(MANIFEST, '"id": "login-form"')}: example "login-form": is a block, but project.json declares no blocks: a block example needs the Blocks page (§2)`,
+        );
+    });
+
+    test("a block: its shape, a declared category and a namespace-free item of r/", () => {
+        for (const file of [MANIFEST, BASE_MANIFEST]) {
+            editExamples(file, (examples) => {
+                const [login, dialog, settings] = examples.filter(
+                    (example) => example.block,
+                );
+                if (!login || !dialog || !settings) throw new Error("fixture");
+                login.block = { category: "authentication" };
+                dialog.block = { category: "billing", item: "sign-in-dialog" };
+                settings.block = {
+                    category: "settings",
+                    item: "@fragiola/settings-panel",
+                };
+            });
+        }
+        const found = problems();
+        expect(found).toEqual(
+            expect.arrayContaining([
+                `${MANIFEST}:${lineOf(MANIFEST, '"id": "login-form"')}: example "login-form": block {"category":"authentication"} is not { "category", "item" } (§5.3)`,
+                `${MANIFEST}:${lineOf(MANIFEST, '"id": "sign-in-dialog"')}: example "sign-in-dialog": block category "billing" is not in project.json blocks.categories (§2)`,
+                `${MANIFEST}:${lineOf(MANIFEST, '"id": "settings-panel"')}: example "settings-panel": block item "@fragiola/settings-panel" is written without the namespace (§5.3)`,
+            ]),
+        );
+    });
+
+    test("a block's item exists in r/ and in every base's r/<base>/", () => {
+        editExamples(MANIFEST, (examples) => {
+            const login = examples.find(
+                (example) => example.id === "login-form",
+            );
+            if (login)
+                login.block = {
+                    category: "authentication",
+                    item: "login-page",
+                };
+        });
+        editExamples(BASE_MANIFEST, (examples) => {
+            const login = examples.find(
+                (example) => example.id === "login-form",
+            );
+            if (login)
+                login.block = {
+                    category: "authentication",
+                    item: "login-page",
+                };
+        });
+        expect(problems()).toContain(
+            `${MANIFEST}:${lineOf(MANIFEST, '"id": "login-form"')}: example "login-form": block item "login-page" is not in r/ or r/base/: the install command names it (§5.3, §7)`,
+        );
+    });
+
+    test("every base declares the same blocks", () => {
+        editExamples(BASE_MANIFEST, (examples) => {
+            const settings = examples.find(
+                (example) => example.id === "settings-panel",
+            );
+            if (settings) delete settings.block;
+        });
+        expect(problems()).toEqual([
+            `${BASE_MANIFEST}:${lineOf(BASE_MANIFEST, '"id": "settings-panel"')}: example "settings-panel": the base "base" declares another block than the default base's (null, not {"category":"settings","item":"settings-panel"}): every base declares the same blocks (§5.6)`,
+        ]);
+    });
+
+    test("a block is the same in every framework", () => {
+        // ui in a second framework, whose manifest lists settings-panel as a gallery example
+        cpSync(path("ui/embed/react"), path("ui/embed/vue"), {
+            recursive: true,
+        });
+        editJson<{ frameworks: string[] }>("ui/project.json", (project) => {
+            project.frameworks.push("vue");
+        });
+        const vue = "ui/embed/vue/manifest.json";
+        editExamples(vue, (examples) => {
+            const settings = examples.find(
+                (example) => example.id === "settings-panel",
+            );
+            if (settings) delete settings.block;
+        });
+        expect(problems()).toContainEqual(
+            `${vue}:${lineOf(vue, '"id": "settings-panel"')}: example "settings-panel": a block in the project's other frameworks, but not here: a block is the same in every framework (§5.3)`,
+        );
+    });
+
+    test("/blocks and /blocks/<category> links only when declared, to what exists", () => {
+        const uiPage = "ui/docs/getting-started/installation.mdx";
+        const line = append(
+            uiPage,
+            "\n[Featured](/blocks) [Auth](/blocks/authentication) [Login](/blocks/authentication#login-form) [On Featured](/blocks#settings-panel)\n\n[Billing](/blocks/billing)\n\n[Wrong page](/blocks/settings#login-form)\n\n[Gallery](/examples/login-form)\n",
+        );
+        expect(problems()).toEqual([
+            `${uiPage}:${line + 3}:1: broken link (markdown) "/blocks/billing": /blocks/billing: no block category "billing" in project.json blocks.categories`,
+            `${uiPage}:${line + 5}:1: broken link (markdown) "/blocks/settings#login-form": /blocks/settings#login-form: no block "login-form" on that page`,
+            `${uiPage}:${line + 7}:1: broken link (markdown) "/examples/login-form": /examples/login-form: "login-form" is a block, on the Blocks page and not in the gallery: link /blocks/authentication#login-form (§2)`,
+        ]);
+        const page = "dockable/docs/getting-started/installation.mdx";
+        const at = append(page, "\n[Blocks](/blocks)\n");
+        expect(problems()).toContainEqual(
+            `${page}:${at + 1}:1: broken link (markdown) "/blocks": /blocks: the project declares no Blocks page (project.json blocks, §2)`,
+        );
+    });
+
+    test("a block example may still be embedded by <Example>", () => {
+        const uiPage = "ui/docs/getting-started/installation.mdx";
+        append(uiPage, '\n<Example id="settings-panel" />\n');
+        expect(problems()).toEqual([]);
+    });
+
+    test("a project of blocks only has no gallery: /examples and {examples} fail", () => {
+        for (const file of [MANIFEST, BASE_MANIFEST]) {
+            editExamples(file, (examples) => {
+                for (const example of examples) {
+                    example.block ??= {
+                        category: "authentication",
+                        item: "login-form",
+                    };
+                }
+            });
+        }
+        const landing = "ui/docs/index.mdx";
+        writeFileSync(
+            path(landing),
+            readFileSync(path(landing), "utf-8").replace(
+                'label: "Examples"',
+                'label: "{examples} examples"',
+            ),
+        );
+        const uiPage = "ui/docs/getting-started/installation.mdx";
+        const line = append(uiPage, "\n[Gallery](/examples)\n");
+        const found = problems();
+        expect(found).toContainEqual(
+            `${uiPage}:${line + 1}:1: broken link (markdown) "/examples": /examples: the project has no examples`,
+        );
+        expect(found).toContainEqual(
+            expect.stringMatching(
+                /^ui\/docs\/index\.mdx:\d+:\d+: <Hero actions>\[\d\]: \{examples\}, but the project has no examples$/,
+            ),
         );
     });
 });

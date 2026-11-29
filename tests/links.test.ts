@@ -12,6 +12,9 @@ describe("siteHref", () => {
         ["/", "/dockable/"],
         ["/create", "/dockable/create/"],
         ["/create/", "/dockable/create/"],
+        ["/blocks", "/dockable/blocks/"],
+        ["/blocks/login", "/dockable/blocks/login/"],
+        ["/blocks/login/#login-01", "/dockable/blocks/login/#login-01"],
         ["/ai", "/ai/docs/mcp/"],
         ["/ai/", "/ai/docs/mcp/"],
         [
@@ -38,6 +41,7 @@ describe("parseLink refuses what is not base-free", () => {
         "/ai/x",
         "/ai/docs/mcp",
         "/ai?x=1",
+        "/blocks/login/form",
     ])("%s", (href) => {
         expect(parseLink(href).kind).toBe("invalid");
     });

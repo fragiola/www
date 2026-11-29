@@ -74,13 +74,14 @@ Do not "fix" these.
 9. **One navigation: the header on the landings and the gallery, the sidebar in the docs.**
    `components/site-header.tsx` is the header of the organization's landing, a project's landing
    and its gallery: the wordmark, the Projects menu (every project of `projects.json`), then under
-   `/<slug>/**` the project's title, Docs and Examples (and Create, when `project.json` declares a
-   Create page, v1.6); search, the theme and GitHub on the right.
+   `/<slug>/**` the project's title, Docs and Examples (and Blocks, when `project.json` declares
+   `blocks`, v1.9, and Create, when it declares a Create page, v1.6); search, the theme and GitHub
+   on the right.
    The docs have **no header**, as on fumadocs.dev: the same navigation is their sidebar's
    (`components/docs-chrome.tsx`), the same for every project — the wordmark and the collapse
    toggle, the AI agents links (a "Built for AI agents" subtitle and two sidebar rows into the AI
    agents docs, `/ai/docs/skills/` and `/ai/docs/mcp/`; fixed: they never scroll), the
-   project switcher (Fragiola UI's dropdown-menu, copied), search, Docs | Examples (| Create),
+   project switcher (Fragiola UI's dropdown-menu, copied), search, Docs | Examples (| Blocks | Create),
    the framework select; the project's GitHub and Fragiola's in its footer; the theme in the
    panel's top-right corner; below `md` Fumadocs' bar (wordmark, search, theme, the drawer). The
    controls both share (wordmark, search, theme, GitHub mark) are `components/site-controls.tsx`.
@@ -122,7 +123,7 @@ Do not "fix" these.
 ## Repository layout
 
 ```
-CONTRACT.md                 the site export contract (v1.8)
+CONTRACT.md                 the site export contract (v1.9)
 projects.json               { slug, repo, ref, localPath?, devUrl? } per project
 lib/contract/               types, links (§3.3), the MDX scan, the sidebar icons (icons.ts, §3.1), the checks
                             (§8); Node-free except validate.ts
@@ -145,7 +146,7 @@ lib/brand.ts                the mark and the brand's colours, each a token of th
 lib/feature-headings.ts     a remark step: a <Feature> outside a <Section> is an h2 (§3.4)
 lib/agent-band.ts           a remark step: the agent band on every landing, after its top-level showcase
                             <Example>, else after its <Hero> (§3.5, v1.7)
-app/                        / (organization), /ai/docs (the AI agents docs, content/ai/; /ai/, /mcp/ and /skills/ redirect into them), /[project] (landing), /[project]/docs, /[project]/examples, /[project]/create (v1.6, only for a project declaring it), /api/search
+app/                        / (organization), /ai/docs (the AI agents docs, content/ai/; /ai/, /mcp/ and /skills/ redirect into them), /[project] (landing), /[project]/docs, /[project]/examples, /[project]/create (v1.6, only for a project declaring it), /[project]/blocks and /[project]/blocks/[category] (v1.9, likewise), /api/search
                             + the metadata routes: robots.ts, sitemap.ts, manifest.ts (force-static),
                               og.png/ and [project]/og.png/ (the share images, next/og at build),
                               icon.svg, favicon.ico, apple-icon.png (pnpm brand:icons)
@@ -160,6 +161,11 @@ components/ui/, atoms/, families/  Fragiola UI's components, copied from ui's re
 components/gallery/         the gallery: chrome (layout, the list on ui's Sidebar), example view (page)
 components/resizable.tsx    shadcn's resizable in palette roles (the code panel); the site's own until ui has one
 components/example-frame.tsx  the iframe side of §5
+components/blocks/          the Blocks page (v1.9): the page (heading, category chips as links, one viewer per block),
+                            the block viewer (Preview/Code with a file tree, the width toggle and its drag handle,
+                            theme, base, Reset, Fullscreen, the install command's copy; frames created near the
+                            viewport); e2e/blocks.spec.ts
+components/fullscreen.ts    an example stage's fullscreen (the gallery's and a block's)
 components/create-frame.tsx  the Create page's frame (§5.5): the whole viewport, ready → host → theme, no
                             resize, no promotion; nothing of the site drawn over it, nothing scrolls the page
 components/example-promotion.ts  overlay promotion's geometry and the page's held scroll (§5.4)
@@ -192,7 +198,7 @@ components/json-ld.tsx      structured data in a page's static HTML, `<` escaped
 components/share-image.tsx  the share card drawn by next/og: the mark, a title, a line of description
 public/brand/               the mark (SVG, 512 px PNG) and the manifest's icons (pnpm brand:icons)
 scripts/                    sources-sync, sources-fixtures, prepare-site, registry-copy, brand-icons, build, dev, serve, measure
-fixtures/<slug>/            a minimal v1.8 export per project (fixtures/README.md)
+fixtures/<slug>/            a minimal v1.9 export per project (fixtures/README.md)
 tests/                      Vitest
 e2e/                        Playwright
 ```

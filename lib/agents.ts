@@ -15,7 +15,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { baseDir, basesOf } from "./contract/bases.ts";
-import { siteHref } from "./contract/links.ts";
+import { blockHref, siteHref } from "./contract/links.ts";
 import { lowerPage, readFrontmatter } from "./contract/mdx.ts";
 import type {
     DocsConfig,
@@ -203,12 +203,29 @@ function absolute(site: string, path: string): string {
     return /^[a-z][a-z0-9+.-]*:/i.test(path) ? path : `${site}${path}`;
 }
 
+/** v1.9: every block example's category, by id (the first framework that has it). */
+function blockCategories(
+    manifests: Map<string, Manifest>,
+): Map<string, string> {
+    const blocks = new Map<string, string>();
+    for (const manifest of manifests.values()) {
+        for (const example of manifest.examples) {
+            if (example.block && !blocks.has(example.id)) {
+                blocks.set(example.id, example.block.category);
+            }
+        }
+    }
+    return blocks;
+}
+
 /** A page's Markdown: its title and description, then its body with the vocabulary lowered. */
 export function pageMarkdown(
     source: string,
     slug: string,
     site: string,
     namespace: string | undefined,
+    /** v1.9: the block examples' categories, by id: they are on the Blocks page, not the gallery */
+    blocks: ReadonlyMap<string, string> = new Map(),
 ): string {
     const frontmatter = readFrontmatter(source) ?? {};
     const title = String(frontmatter.title ?? "");
@@ -225,7 +242,10 @@ export function pageMarkdown(
             switch (name) {
                 case "Example": {
                     const id = text("id");
-                    const href = link(`/examples/${id}`);
+                    const category = blocks.get(id);
+                    const href = category
+                        ? absolute(site, blockHref(slug, category, id))
+                        : link(`/examples/${id}`);
                     return flow
                         ? `[Example: ${id}](${href})`
                         : `[${id}](${href})`;
@@ -350,6 +370,7 @@ export function buildAgentFiles(
             join(source.dir, "docs", "config.json"),
         );
         const pages: AgentPage[] = [];
+        const blocks = blockCategories(source.manifests);
         for (const { page, file } of sidebarPages(source.dir, config)) {
             const markdown = `/agents/${source.slug}/${page.path}.md`;
             pages.push({
@@ -364,6 +385,7 @@ export function buildAgentFiles(
                     source.slug,
                     site,
                     namespace,
+                    blocks,
                 ),
             });
         }
@@ -381,7 +403,13 @@ export function buildAgentFiles(
                         ? { description: example.description }
                         : {}),
                     ...(example.level ? { level: example.level } : {}),
-                    url: `/${source.slug}/examples/${example.id}/`,
+                    url: example.block
+                        ? blockHref(
+                              source.slug,
+                              example.block.category,
+                              example.id,
+                          )
+                        : `/${source.slug}/examples/${example.id}/`,
                 });
             }
         }

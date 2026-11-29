@@ -890,6 +890,58 @@
                     "target": "~/components/ui/separator.tsx"
                 }
             ]
+        },
+        {
+            "name": "login-form",
+            "type": "registry:block",
+            "title": "Login form",
+            "description": "A sign-in form on a card: an email field and a primary button.",
+            "registryDependencies": ["@fragiola/field", "@fragiola/clickable"],
+            "files": [
+                {
+                    "path": "registry/blocks/login-form.tsx",
+                    "type": "registry:component",
+                    "target": "~/components/login-form.tsx"
+                }
+            ]
+        },
+        {
+            "name": "sign-in-dialog",
+            "type": "registry:block",
+            "title": "Sign-in dialog",
+            "description": "A button that opens the sign-in form in a modal dialog.",
+            "registryDependencies": ["@fragiola/dialog", "@fragiola/clickable"],
+            "files": [
+                {
+                    "path": "registry/blocks/sign-in-dialog.tsx",
+                    "type": "registry:component",
+                    "target": "~/components/sign-in-dialog.tsx"
+                }
+            ]
+        },
+        {
+            "name": "settings-panel",
+            "type": "registry:block",
+            "title": "Settings panel",
+            "description": "A profile form and notification switches, side by side.",
+            "registryDependencies": ["@fragiola/field", "@fragiola/switch"],
+            "files": [
+                {
+                    "path": "registry/blocks/settings-panel/index.tsx",
+                    "type": "registry:component",
+                    "target": "~/components/settings-panel/index.tsx"
+                },
+                {
+                    "path": "registry/blocks/settings-panel/profile.tsx",
+                    "type": "registry:component",
+                    "target": "~/components/settings-panel/profile.tsx"
+                },
+                {
+                    "path": "registry/blocks/settings-panel/notifications.tsx",
+                    "type": "registry:component",
+                    "target": "~/components/settings-panel/notifications.tsx"
+                }
+            ]
         }
     ]
 }

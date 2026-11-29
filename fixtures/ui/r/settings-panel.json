@@ -1,0 +1,27 @@
+{
+    "name": "settings-panel",
+    "type": "registry:block",
+    "title": "Settings panel",
+    "description": "A profile form and notification switches, side by side.",
+    "registryDependencies": ["@fragiola/field", "@fragiola/switch"],
+    "files": [
+        {
+            "path": "registry/blocks/settings-panel/index.tsx",
+            "type": "registry:component",
+            "target": "~/components/settings-panel/index.tsx",
+            "content": "import { NotificationsForm } from \"./notifications\";\nimport { ProfileForm } from \"./profile\";\n\n// Settings panel: a fixture stand-in for a real block of several files.\nexport default function SettingsPanel() {\n    return (\n        <div className=\"palette-surface grid gap-6 p-6 md:grid-cols-2\">\n            <ProfileForm />\n            <NotificationsForm />\n        </div>\n    );\n}\n"
+        },
+        {
+            "path": "registry/blocks/settings-panel/profile.tsx",
+            "type": "registry:component",
+            "target": "~/components/settings-panel/profile.tsx",
+            "content": "import { Field } from \"#/ui/field\";\n\nexport function ProfileForm() {\n    return (\n        <Field.Root>\n            <Field.Label>Name</Field.Label>\n            <Field.Control />\n        </Field.Root>\n    );\n}\n"
+        },
+        {
+            "path": "registry/blocks/settings-panel/notifications.tsx",
+            "type": "registry:component",
+            "target": "~/components/settings-panel/notifications.tsx",
+            "content": "import { Switch } from \"#/ui/switch\";\n\nexport function NotificationsForm() {\n    return <Switch.Root aria-label=\"Email notifications\" />;\n}\n"
+        }
+    ]
+}

@@ -7,7 +7,7 @@
 //                               references, levels and themes, registry namespacing, and
 //                               v1.2's search and sharing rules (lengths, keywords, the
 //                               landing's title, headings, images, noindex embeds), v1.5's
-//                               adapters, v1.6's Create page and v1.8's bases
+//                               adapters, v1.6's Create page, v1.8's bases and v1.9's blocks
 //   validateSite(exports)       across exports: slugs, registry duplicates (per base), the registry items
 //                               the examples name
 //
@@ -29,6 +29,7 @@ import {
     LABEL_TOKEN,
     LIMITS,
     type Manifest,
+    type ManifestBlock,
     type ProjectInfo,
     plainText,
     type RegistryIndex,
@@ -221,6 +222,10 @@ interface Context {
     registry: Map<string, RegistryItem>;
     baseRegistries: Map<string, Map<string, RegistryItem>>;
     pages: Map<string, PageScan>;
+    /** v1.9: the block examples (a manifest `block`), by id, as the first framework declares them */
+    blocks: Map<string, ManifestBlock>;
+    /** the line finder of each JSON file read (project.json, the manifests), for later checks */
+    lines: Map<string, JsonFile<unknown>["lineOf"]>;
 }
 
 function checkProject(
@@ -269,6 +274,7 @@ function checkProject(
     if (info.adapters !== undefined) checkAdapters(project, problems);
     if (info.create !== undefined) checkCreate(project, problems);
     if (info.bases !== undefined) checkBases(project, problems);
+    if (info.blocks !== undefined) checkBlocksPage(project, problems);
     if (!isStringArray(info.frameworks) || info.frameworks.length === 0) {
         problems.push({
             file,
@@ -521,6 +527,116 @@ function checkCreateFile(context: Context) {
     );
 }
 
+/** A category's id (v1.9): a path segment of /<slug>/blocks/, never Featured's. */
+const CATEGORY_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/** A title of at most 60 characters and a description of 50–160, or why not (§2, §3.6). */
+function headerProblems(value: Record<string, unknown>): string[] {
+    const found: string[] = [];
+    const { title, description } = value;
+    if (!isString(title)) found.push("title is required");
+    else if (length(title) > LIMITS.title) {
+        found.push(
+            `title is ${length(title)} characters: at most ${LIMITS.title}`,
+        );
+    }
+    if (!isString(description)) found.push("description is required");
+    else {
+        const tooShortOrLong = descriptionLength(description);
+        if (tooShortOrLong) found.push(tooShortOrLong);
+    }
+    return found;
+}
+
+const isObject = (value: unknown): value is Record<string, unknown> =>
+    typeof value === "object" && value !== null && !Array.isArray(value);
+
+/**
+ * `blocks` (v1.9, §2): `{ title, description, categories, featured }`, the title at most 60
+ * characters and the description 50–160 (the page's `<title>` and meta description), 1 or more
+ * categories `{ id, title, description }` with unique ids, `featured` 1 or more unique ids. What
+ * they name (block examples, a block per category) is checked with the manifests (checkBlocks).
+ */
+function checkBlocksPage(project: JsonFile<ProjectInfo>, problems: Problem[]) {
+    const file = "project.json";
+    const line = project.lineOf("blocks");
+    const { blocks } = project.value as { blocks: unknown };
+    const fail = (message: string, at = line) =>
+        problems.push({ file, line: at, message: `blocks: ${message} (§2)` });
+    if (!isObject(blocks)) {
+        fail(
+            `${JSON.stringify(blocks)} is not { "title", "description", "categories", "featured" }`,
+        );
+        return;
+    }
+    const fields = ["title", "description", "categories", "featured"];
+    for (const key of Object.keys(blocks)) {
+        if (!fields.includes(key)) {
+            fail(
+                `"${key}" is not a field: title, description, categories and featured`,
+            );
+        }
+    }
+    for (const message of headerProblems(blocks)) fail(message);
+    const { categories, featured } = blocks;
+    if (!Array.isArray(categories) || categories.length === 0) {
+        fail(
+            "categories must list at least one category",
+            project.lineOf("categories") ?? line,
+        );
+    } else {
+        const seen = new Set<string>();
+        for (const category of categories as unknown[]) {
+            if (!isObject(category)) {
+                fail(
+                    `the category ${JSON.stringify(category)} is not { "id", "title", "description" }`,
+                    project.lineOf("categories") ?? line,
+                );
+                continue;
+            }
+            const { id } = category;
+            const at = (isString(id) && project.lineOf("id", id)) || line;
+            const name = isString(id) ? `"${id}"` : JSON.stringify(id);
+            for (const key of Object.keys(category)) {
+                if (!["id", "title", "description"].includes(key)) {
+                    fail(
+                        `category ${name}: "${key}" is not a field: id, title and description`,
+                        at,
+                    );
+                }
+            }
+            if (!isString(id) || !CATEGORY_ID.test(id) || id === "featured") {
+                fail(
+                    `category ${name} is not an id: lowercase letters, digits and dashes, and not "featured"`,
+                    at,
+                );
+            } else if (seen.has(id)) {
+                fail(`category "${id}" is listed twice`, at);
+            } else {
+                seen.add(id);
+            }
+            for (const message of headerProblems(category)) {
+                fail(`category ${name}: ${message}`, at);
+            }
+        }
+    }
+    const featuredLine = project.lineOf("featured") ?? line;
+    if (
+        !isStringArray(featured) ||
+        featured.length === 0 ||
+        featured.some((id) => !isString(id))
+    ) {
+        fail("featured must list at least one block example id", featuredLine);
+    } else {
+        const seen = new Set<string>();
+        for (const id of featured) {
+            if (seen.has(id))
+                fail(`featured: "${id}" is listed twice`, featuredLine);
+            seen.add(id);
+        }
+    }
+}
+
 /** `keywords` (v1.2, §2): 1–8 unique topics, lowercase, at most 40 characters each. */
 function checkKeywords(project: JsonFile<ProjectInfo>, problems: Problem[]) {
     const file = "project.json";
@@ -677,6 +793,7 @@ function checkEmbed(context: Context, framework: string) {
     const manifestFile = `embed/${framework}/manifest.json`;
     const manifest = readJsonFile<Manifest>(dir, manifestFile, problems);
     if (!manifest) return;
+    context.lines.set(manifestFile, manifest.lineOf);
     const { value } = manifest;
     if (
         typeof value.files !== "object" ||
@@ -767,8 +884,146 @@ function checkEmbed(context: Context, framework: string) {
         if (example.docs !== undefined && typeof example.docs !== "string") {
             fail("docs must be a base-free link");
         }
+        if (example.block !== undefined) {
+            checkExampleBlock(context, example.id, example.block, fail);
+        }
     }
     context.manifests.set(framework, value);
+}
+
+/**
+ * A manifest example's `block` (v1.9, §5.3): `{ category, item }`, the category one of
+ * `blocks.categories`, the item a registry item written without its namespace, the same in every
+ * framework. Its item's existence is checkBlocks', once the registry is read.
+ */
+function checkExampleBlock(
+    context: Context,
+    id: string,
+    block: unknown,
+    fail: (message: string, key?: string, keyValue?: string) => void,
+) {
+    if (
+        !isObject(block) ||
+        !isString(block.category) ||
+        !isString(block.item) ||
+        Object.keys(block).some((key) => !["category", "item"].includes(key))
+    ) {
+        fail(
+            `block ${JSON.stringify(block)} is not { "category", "item" } (§5.3)`,
+        );
+        return;
+    }
+    const { category, item } = block;
+    const declared = context.project.blocks;
+    if (!isObject(declared)) {
+        fail(
+            "is a block, but project.json declares no blocks: a block example needs the Blocks page (§2)",
+        );
+    } else if (
+        Array.isArray(declared.categories) &&
+        !declared.categories.some(
+            (entry) => isObject(entry) && entry.id === category,
+        )
+    ) {
+        // at the example's line: the same category may be any example's
+        fail(
+            `block category "${category}" is not in project.json blocks.categories (§2)`,
+        );
+    }
+    if (item.includes("/") || item.startsWith("@")) {
+        fail(`block item "${item}" is written without the namespace (§5.3)`);
+    }
+    const first = context.blocks.get(id);
+    if (!first) {
+        context.blocks.set(id, { category, item });
+    } else if (first.category !== category || first.item !== item) {
+        fail(
+            "declares another block than in the project's other frameworks: a block is the same in every framework (§5.3)",
+        );
+    }
+}
+
+/**
+ * The Blocks page (v1.9, §2) against the manifests and the registry, once both are read: a block
+ * example needs `blocks` (checkExampleBlock) and `blocks` a block example; every category has at
+ * least one block; `featured` names block examples; every block's item is in `r/` and in every
+ * base's `r/<base>/`.
+ */
+function checkBlocks(context: Context) {
+    const { project, problems } = context;
+    const file = "project.json";
+    const declared = project.blocks;
+    if (!isObject(declared)) return;
+    const line = (key: string, value?: string) =>
+        context.lines.get(file)?.(key, value);
+    if (context.blocks.size === 0) {
+        problems.push({
+            file,
+            line: line("blocks"),
+            message:
+                "blocks: no manifest example is a block: the Blocks page needs at least one (an example's block, §2, §5.3)",
+        });
+        return;
+    }
+    if (Array.isArray(declared.categories)) {
+        for (const category of declared.categories) {
+            if (!isObject(category) || !isString(category.id)) continue;
+            const id = category.id;
+            if (![...context.blocks.values()].some((b) => b.category === id)) {
+                problems.push({
+                    file,
+                    line: line("id", id),
+                    message: `blocks: category "${id}" has no block: every category has at least one (§2)`,
+                });
+            }
+        }
+    }
+    if (isStringArray(declared.featured)) {
+        for (const id of declared.featured) {
+            if (!context.blocks.has(id)) {
+                problems.push({
+                    file,
+                    line: line("featured"),
+                    message: `blocks: featured "${id}" is not a block example (§2)`,
+                });
+            }
+        }
+    }
+    for (const framework of project.frameworks) {
+        const manifestFile = `embed/${framework}/manifest.json`;
+        const manifest = context.manifests.get(framework);
+        if (!manifest) continue;
+        for (const example of manifest.examples) {
+            const block = context.blocks.get(example.id);
+            if (!block) continue;
+            const where = context.lines.get(manifestFile)?.("id", example.id);
+            if (!example.block) {
+                // a block in one framework and a gallery entry in another
+                problems.push({
+                    file: manifestFile,
+                    line: where,
+                    message: `example "${example.id}": a block in the project's other frameworks, but not here: a block is the same in every framework (§5.3)`,
+                });
+                continue;
+            }
+            const missing = [
+                ...(context.registry.has(block.item) ? [] : ["r/"]),
+                ...extraBases(project).flatMap((base) =>
+                    (context.baseRegistries.get(base.name)?.has(block.item) ??
+                    true)
+                        ? []
+                        : [`r/${base.name}/`],
+                ),
+            ];
+            if (missing.length > 0) {
+                problems.push({
+                    file: manifestFile,
+                    line: where,
+                    message: `example "${example.id}": block item "${block.item}" is not in ${missing.join(" or ")}: the install command names it (§5.3, §7)`,
+                });
+            }
+        }
+    }
 }
 
 /**
@@ -805,6 +1060,27 @@ function checkBaseEmbeds(context: Context, framework: string) {
                 file: manifestFile,
                 message: `the base "${base.name}" has other examples than the default base's${missing.length ? ` (missing: ${missing.join(", ")})` : ""}${extra.length ? ` (extra: ${extra.join(", ")})` : ""} (§5.6)`,
             });
+        }
+        // v1.9: every base declares the same blocks
+        const blocks = new Map(
+            context.manifests
+                .get(framework)
+                ?.examples.map((example) => [example.id, example.block]),
+        );
+        for (const example of manifest.value.examples) {
+            if (!ids.has(example.id)) continue;
+            const own = example.block;
+            const theirs = blocks.get(example.id);
+            if (
+                own?.category !== theirs?.category ||
+                own?.item !== theirs?.item
+            ) {
+                problems.push({
+                    file: manifestFile,
+                    line: manifest.lineOf("id", example.id),
+                    message: `example "${example.id}": the base "${base.name}" declares another block than the default base's (${JSON.stringify(own ?? null)}, not ${JSON.stringify(theirs ?? null)}): every base declares the same blocks (§5.6)`,
+                });
+            }
         }
     }
 }
@@ -1199,13 +1475,20 @@ function brokenLink(
         case "landing":
             return anchorOn("index", target.hash);
         case "gallery":
-            return context.exampleIds.size === 0
+            return galleryIsEmpty(context)
                 ? "/examples: the project has no examples"
                 : undefined;
-        case "example":
-            return context.exampleIds.has(target.id)
-                ? undefined
-                : `/examples/${target.id}: no example "${target.id}"`;
+        case "example": {
+            if (!context.exampleIds.has(target.id)) {
+                return `/examples/${target.id}: no example "${target.id}"`;
+            }
+            const block = context.blocks.get(target.id);
+            return block
+                ? `/examples/${target.id}: "${target.id}" is a block, on the Blocks page and not in the gallery: link /blocks/${block.category}#${target.id} (§2)`
+                : undefined;
+        }
+        case "blocks":
+            return brokenBlocksLink(context, target.category, target.hash);
         case "create":
             if (!context.project.create) {
                 return "/create: the project declares no Create page (project.json create, §2)";
@@ -1219,6 +1502,46 @@ function brokenLink(
             }
             return anchorOn(target.path, target.hash);
     }
+}
+
+/**
+ * No example is in the gallery (§4): none at all, or (v1.9) only blocks, which are on the Blocks
+ * page. `/examples` and an action label's `{examples}` (the gallery's count) need one.
+ */
+function galleryIsEmpty(context: Context): boolean {
+    return [...context.exampleIds.keys()].every((id) => context.blocks.has(id));
+}
+
+/** Why a `/blocks` or `/blocks/<category>` link (v1.9, §3.3) does not resolve. */
+function brokenBlocksLink(
+    context: Context,
+    category: string | undefined,
+    hash: string | undefined,
+): string | undefined {
+    const blocks = context.project.blocks;
+    const written = category ? `/blocks/${category}` : "/blocks";
+    if (!blocks) {
+        return `${written}: the project declares no Blocks page (project.json blocks, §2)`;
+    }
+    if (
+        category !== undefined &&
+        !(
+            Array.isArray(blocks.categories) &&
+            blocks.categories.some((entry) => entry?.id === category)
+        )
+    ) {
+        return `${written}: no block category "${category}" in project.json blocks.categories`;
+    }
+    if (hash === undefined) return undefined;
+    const on =
+        category === undefined
+            ? isStringArray(blocks.featured) &&
+              blocks.featured.includes(hash) &&
+              context.blocks.has(hash)
+            : context.blocks.get(hash)?.category === category;
+    return on
+        ? undefined
+        : `${written}#${hash}: no block "${hash}" on that page`;
 }
 
 function stringOf(prop: PropValue | undefined): string | undefined {
@@ -1457,7 +1780,7 @@ function checkTag(context: Context, page: string, tag: Tag) {
                             actions,
                             `${which}: "{${token}}" is not a label token (only {examples})`,
                         );
-                    } else if (context.exampleIds.size === 0) {
+                    } else if (galleryIsEmpty(context)) {
                         at(
                             actions,
                             `${which}: {examples}, but the project has no examples`,
@@ -1772,6 +2095,8 @@ export function validateExport(dir: string, slug: string): ExportRead {
         registry: read.registry,
         baseRegistries: read.baseRegistries,
         pages: new Map(),
+        blocks: new Map(),
+        lines: new Map([["project.json", projectFile.lineOf]]),
     };
     const examplesFile = readJsonFile<ExamplesConfig>(
         dir,
@@ -1798,6 +2123,7 @@ export function validateExport(dir: string, slug: string): ExportRead {
     }
     checkRegistry(context);
     checkBaseRegistries(context);
+    checkBlocks(context);
 
     if (!existsSync(join(dir, "docs"))) {
         problems.push({ file: "docs", message: "is missing" });
@@ -1842,6 +2168,8 @@ export function validateDocsSpace(
         registry: new Map(),
         baseRegistries: new Map(),
         pages: new Map(),
+        blocks: new Map(),
+        lines: new Map(),
     };
     readPages(context);
     const config = readJsonFile<DocsConfig>(dir, "docs/config.json", problems);

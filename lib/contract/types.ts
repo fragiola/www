@@ -1,10 +1,10 @@
-// The site export contract, v1.8 (CONTRACT.md): the shapes of what a project exports. Shared by
-// the scripts (run with Node's type stripping: erasable syntax only) and the site. v1.1 to v1.8
+// The site export contract, v1.9 (CONTRACT.md): the shapes of what a project exports. Shared by
+// the scripts (run with Node's type stripping: erasable syntax only) and the site. v1.1 to v1.9
 // keep the file format: `project.json` still says `"contract": 1`.
 
 export const CONTRACT = 1;
 /** The revision www implements, as the messages print it. */
-export const CONTRACT_REVISION = "1.8";
+export const CONTRACT_REVISION = "1.9";
 
 /** `<out>/project.json` (§2). */
 export interface ProjectInfo {
@@ -32,6 +32,41 @@ export interface ProjectInfo {
      * embeds; every other one at `r/<name>/` and `embed/<framework>/<name>/`.
      */
     bases?: BaseInfo[];
+    /**
+     * v1.9: the project's Blocks page, /<slug>/blocks/ (Featured) and /<slug>/blocks/<category>/
+     * (§2): its examples with a `block` (§5.3), grouped by category.
+     */
+    blocks?: BlocksPage;
+}
+
+/** `project.json` `blocks` (v1.9, §2): the Blocks page's header, its categories and Featured. */
+export interface BlocksPage {
+    /** at most 60 characters: the page's heading and `<title>` head (§3.6) */
+    title: string;
+    /** 50–160 characters, as plain text: its lead and meta description */
+    description: string;
+    /** in the order of the page's chips, after Featured; each has at least one block */
+    categories: BlockCategory[];
+    /** the block examples of the landing page (/<slug>/blocks/), in order */
+    featured: string[];
+}
+
+/** A category of `blocks` (v1.9, §2): one chip and one page, /<slug>/blocks/<id>/. */
+export interface BlockCategory {
+    /** lowercase letters, digits and dashes, unique, not `featured` */
+    id: string;
+    /** at most 60 characters: the chip and the page's heading */
+    title: string;
+    /** 50–160 characters, as plain text: the category page's lead and meta description */
+    description: string;
+}
+
+/** A manifest example's `block` (v1.9, §5.3): it is a block, not a gallery entry. */
+export interface ManifestBlock {
+    /** one of `blocks.categories` */
+    category: string;
+    /** the registry item the block's install command names, without the namespace (§7) */
+    item: string;
 }
 
 /** `project.json` `bases` (v1.8, §2): one primitive library the project's components run on. */
@@ -114,6 +149,8 @@ export interface ManifestExample {
     files: string[];
     registry: string[];
     packages: string[];
+    /** v1.9: a block of the Blocks page (§2), listed there and not in the gallery (§4) */
+    block?: ManifestBlock;
 }
 
 /** `<out>/embed/<framework>/manifest.json` (§5.3). */

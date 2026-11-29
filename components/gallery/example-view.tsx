@@ -3,16 +3,11 @@
 import { BookOpen, Code2, Maximize, Minimize, RotateCcw } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import {
-    useEffect,
-    useLayoutEffect,
-    useRef,
-    useState,
-    useSyncExternalStore,
-} from "react";
-import { setBase, useBase } from "@/components/base";
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { BaseSwitcher, useBase } from "@/components/base";
 import { ExampleFrame } from "@/components/example-frame";
 import { setFramework } from "@/components/framework";
+import { useFullscreen } from "@/components/fullscreen";
 import {
     ResizableHandle,
     ResizablePanel,
@@ -20,7 +15,6 @@ import {
 } from "@/components/resizable";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 import { cn } from "@/lib/cn";
-import type { BaseInfo } from "@/lib/contract/types";
 import { frameworkName } from "@/lib/frameworks";
 import { readStored, STORAGE_KEYS, writeStored } from "@/lib/storage";
 import { iconButton, useShell, variantFor } from "./gallery-chrome";
@@ -100,33 +94,12 @@ function FrameworkSwitcher({
     );
 }
 
-/** The base switch of the toolbar (v1.8): site-wide, like the framework's. */
-function BaseSwitcher({ bases, value }: { bases: BaseInfo[]; value: string }) {
-    return (
-        <fieldset className="flex items-center gap-1">
-            <legend className="sr-only">Base</legend>
-            {bases.map((base) => (
-                <button
-                    key={base.name}
-                    type="button"
-                    aria-pressed={value === base.name}
-                    data-base-option={base.name}
-                    className={cn(iconButton, "h-7 px-2 text-xs")}
-                    onClick={() => setBase(base.name)}
-                >
-                    {base.title}
-                </button>
-            ))}
-        </fieldset>
-    );
-}
-
 export function ExampleView({ id }: { id: string }) {
     const { gallery, state, setState, framework, theme, ready } = useShell();
     const { project } = gallery;
     const base = useBase();
     const [resetKey, setResetKey] = useState(0);
-    const [fullscreen, setFullscreen] = useState(false);
+    const [fullscreen, toggleFullscreen] = useFullscreen();
     const wide = useWide();
     const row = useRef<HTMLDivElement>(null);
     const codeSize = useRef<number | string | undefined>(undefined);
@@ -134,38 +107,6 @@ export function ExampleView({ id }: { id: string }) {
     // set before the first paint, so the code still opens with the page
     const [measured, setMeasured] = useState(false);
     useLayoutEffect(() => setMeasured(true), []);
-
-    // Fullscreen puts the whole page in fullscreen and lays the stage over it, rather than
-    // making the stage the fullscreen element: what an example portals into its own <body>
-    // stays inside the frame either way, and the page's own overlays keep painting. Escape (or
-    // leaving fullscreen) restores the page.
-    useEffect(() => {
-        const onChange = () => {
-            if (!document.fullscreenElement) setFullscreen(false);
-        };
-        const onKey = (event: KeyboardEvent) => {
-            if (event.key === "Escape" && !event.defaultPrevented)
-                setFullscreen(false);
-        };
-        document.addEventListener("fullscreenchange", onChange);
-        document.addEventListener("keydown", onKey);
-        return () => {
-            document.removeEventListener("fullscreenchange", onChange);
-            document.removeEventListener("keydown", onKey);
-        };
-    }, []);
-
-    const toggleFullscreen = () => {
-        if (fullscreen) {
-            setFullscreen(false);
-            if (document.fullscreenElement) void document.exitFullscreen();
-        } else {
-            setFullscreen(true);
-            void document.documentElement.requestFullscreen?.().catch(() => {
-                // not allowed (an iframe, a browser setting): the overlay still works
-            });
-        }
-    };
 
     const example = gallery.examples.find((entry) => entry.id === id);
     if (!example) return null;
@@ -292,6 +233,10 @@ export function ExampleView({ id }: { id: string }) {
                                 <BaseSwitcher
                                     bases={project.bases}
                                     value={base.name}
+                                    buttonClassName={cn(
+                                        iconButton,
+                                        "h-7 px-2 text-xs",
+                                    )}
                                 />
                             ) : null}
                             <div className="ms-auto flex items-center gap-1">

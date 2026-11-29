@@ -16,8 +16,9 @@ import { cn } from "@/lib/cn";
 
 // The site header, the same on every page (the organization's landing, a project's landing, its
 // docs, its gallery): the wordmark (→ /), the Projects menu (every project of projects.json), then,
-// under /<slug>/**, the project's own context: its title (→ its landing), Docs, Examples and,
-// when the project declares one (v1.6), Create (its full-page tool, /<slug>/create/). On
+// under /<slug>/**, the project's own context: its title (→ its landing), Docs, Examples, Blocks
+// when the project declares them (v1.9, /<slug>/blocks/) and, when the project declares one
+// (v1.6), Create (its full-page tool, /<slug>/create/). On
 // the right: search, the site theme, GitHub (the project's repository, the organization's on /).
 //
 // The Projects menu is Fragiola UI's navigation-menu (components/ui/, copied from ui's registry
@@ -38,6 +39,8 @@ export interface HeaderContext {
     title: string;
     docsUrl: string;
     examplesUrl?: string;
+    /** v1.9: the project's Blocks page (Featured), when it declares one */
+    blocksUrl?: string;
     /** v1.6: the project's Create page, when it declares one */
     createUrl?: string;
 }
@@ -48,7 +51,13 @@ export interface SiteHeaderProps {
     repoUrl: string;
 }
 
-type Section = "landing" | "docs" | "examples" | "create" | undefined;
+type Section =
+    | "landing"
+    | "docs"
+    | "examples"
+    | "blocks"
+    | "create"
+    | undefined;
 
 function sectionOf(pathname: string, current?: HeaderContext): Section {
     if (!current) return undefined;
@@ -57,6 +66,7 @@ function sectionOf(pathname: string, current?: HeaderContext): Section {
     if (path === base) return "landing";
     if (path.startsWith(`${base}docs/`)) return "docs";
     if (path.startsWith(`${base}examples/`)) return "examples";
+    if (path.startsWith(`${base}blocks/`)) return "blocks";
     if (path.startsWith(`${base}create/`)) return "create";
     return undefined;
 }
@@ -181,6 +191,19 @@ function DesktopNav({
                                 </NavigationMenu.Link>
                             </NavigationMenu.Item>
                         ) : null}
+                        {current.blocksUrl ? (
+                            <NavigationMenu.Item>
+                                <NavigationMenu.Link
+                                    active={section === "blocks"}
+                                    render={
+                                        <NextLink href={current.blocksUrl} />
+                                    }
+                                    className={item}
+                                >
+                                    Blocks
+                                </NavigationMenu.Link>
+                            </NavigationMenu.Item>
+                        ) : null}
                         {current.createUrl ? (
                             <NavigationMenu.Item>
                                 <NavigationMenu.Link
@@ -279,6 +302,22 @@ function MobileNav({
                                     onClick={onNavigate}
                                 >
                                     Examples
+                                </NextLink>
+                            </li>
+                        ) : null}
+                        {current.blocksUrl ? (
+                            <li>
+                                <NextLink
+                                    href={current.blocksUrl}
+                                    aria-current={
+                                        section === "blocks"
+                                            ? "page"
+                                            : undefined
+                                    }
+                                    className={link(section === "blocks")}
+                                    onClick={onNavigate}
+                                >
+                                    Blocks
                                 </NextLink>
                             </li>
                         ) : null}

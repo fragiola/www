@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { cn } from "@/lib/cn";
+import { withQuery } from "@/lib/contract/links";
 import { frameworkName } from "@/lib/frameworks";
 import type { ExampleVariant } from "@/lib/projects";
 
@@ -13,9 +14,12 @@ export function MissingFramework({
     framework,
     variants,
     className,
+    href,
 }: {
     slug: string;
     id: string;
+    /** where the example is read: its gallery entry by default, a block's Blocks page (v1.9) */
+    href?: string;
     framework: string;
     variants: Record<string, ExampleVariant>;
     className?: string;
@@ -34,7 +38,10 @@ export function MissingFramework({
             {`This example is not available for ${frameworkName(framework)} yet.`}{" "}
             {other ? (
                 <Link
-                    href={`/${slug}/examples/${id}/?framework=${other}`}
+                    href={withQuery(
+                        href ?? `/${slug}/examples/${id}/`,
+                        `?framework=${other}`,
+                    )}
                     className="underline"
                 >
                     {`See it in ${frameworkName(other)}`}

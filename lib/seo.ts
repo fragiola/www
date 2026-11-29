@@ -1,6 +1,17 @@
 import type { Metadata } from "next";
-import { createHref, docsHref, exampleHref } from "@/lib/contract/links";
-import { type CreatePage, LIMITS, plainText } from "@/lib/contract/types";
+import {
+    blocksHref,
+    createHref,
+    docsHref,
+    exampleHref,
+} from "@/lib/contract/links";
+import {
+    type BlockCategory,
+    type BlocksPage,
+    type CreatePage,
+    LIMITS,
+    plainText,
+} from "@/lib/contract/types";
 import { ORGANIZATION_URL } from "@/lib/layout.shared";
 import type { Project } from "@/lib/projects";
 
@@ -111,6 +122,19 @@ export const exampleTitle = (example: string, project: Project) =>
 /** The Create page's title (v1.6, §5.5): its `create.title`, as a docs page's. */
 export const createTitle = (create: CreatePage, project: Project) =>
     withProject(create.title, project.title);
+
+/**
+ * A Blocks page's title (v1.9): `blocks.title` as a docs page's, a category's before it
+ * (`Authentication · Blocks · Fragiola UI`), each suffix left out when the whole would pass 60.
+ */
+export const blocksTitle = (
+    blocks: BlocksPage,
+    project: Project,
+    category?: BlockCategory,
+) =>
+    category
+        ? withProject(`${category.title} · ${blocks.title}`, project.title)
+        : withProject(blocks.title, project.title);
 
 /**
  * A page's metadata: its title as is, its description, its canonical URL, and the Open Graph and
@@ -328,6 +352,30 @@ export function createJsonLd(project: Project, create: CreatePage): Thing[] {
             home,
             landingCrumb(project),
             { name: create.title, path: createHref(project.slug) },
+        ]),
+        organization(),
+    ];
+}
+
+/** A Blocks page (v1.9): under the project's landing, a category under Featured. */
+export function blocksJsonLd(
+    project: Project,
+    blocks: BlocksPage,
+    category?: BlockCategory,
+): Thing[] {
+    return [
+        breadcrumbs([
+            home,
+            landingCrumb(project),
+            { name: blocks.title, path: blocksHref(project.slug) },
+            ...(category
+                ? [
+                      {
+                          name: category.title,
+                          path: blocksHref(project.slug, category.id),
+                      },
+                  ]
+                : []),
         ]),
         organization(),
     ];
