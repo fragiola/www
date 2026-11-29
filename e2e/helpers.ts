@@ -49,6 +49,7 @@ export const SPLITTER = fixture("splitter");
 export const FLOW = fixture("flow");
 export const PRIMITIVES = fixture("primitives");
 export const CALENDAR = fixture("calendar");
+export const GANTT = fixture("gantt");
 export const QUERY_BUILDER = fixture("query-builder");
 /** Every project, in projects.json order. */
 export const PROJECTS = [
@@ -62,6 +63,7 @@ export const PROJECTS = [
     FLOW,
     PRIMITIVES,
     CALENDAR,
+    GANTT,
     QUERY_BUILDER,
 ];
 
