@@ -203,7 +203,6 @@ function absolute(site: string, path: string): string {
     return /^[a-z][a-z0-9+.-]*:/i.test(path) ? path : `${site}${path}`;
 }
 
-/** A page's Markdown: its title and description, then its body with the vocabulary lowered. */
 /** v1.9: every block example's category, by id (the first framework that has it). */
 function blockCategories(
     manifests: Map<string, Manifest>,
@@ -219,6 +218,7 @@ function blockCategories(
     return blocks;
 }
 
+/** A page's Markdown: its title and description, then its body with the vocabulary lowered. */
 export function pageMarkdown(
     source: string,
     slug: string,
