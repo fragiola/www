@@ -304,8 +304,8 @@ test("no adapters row on a landing without a showcase", async ({ page }) => {
 test("the agent band on every landing, once, after the showcase (else the hero)", async ({
     page,
 }) => {
-    // v1.7 (§3.5): www's, the same on every landing; dockable, data-grid, primitives, calendar and
-    // query-builder have a showcase
+    // v1.7 (§3.5): www's, the same on every landing; dockable, data-grid, primitives, calendar,
+    // gantt and query-builder have a showcase
     const after = {
         dockable: '[data-variant="showcase"]',
         "data-grid": '[data-variant="showcase"]',
@@ -317,6 +317,7 @@ test("the agent band on every landing, once, after the showcase (else the hero)"
         flow: '[data-testid="hero"]',
         primitives: '[data-variant="showcase"]',
         calendar: '[data-variant="showcase"]',
+        gantt: '[data-variant="showcase"]',
         "query-builder": '[data-variant="showcase"]',
     };
     for (const [slug, previous] of Object.entries(after)) {
@@ -456,6 +457,35 @@ test("query-builder's showcase, the nested groups, in every framework", async ({
         await page.goto("query-builder/");
         const block = page.locator(
             '[data-example="nested-groups"][data-variant="showcase"]',
+        );
+        const frame = await expectReady(block);
+        await expect(frame).toHaveAttribute("data-framework", framework);
+        await expect(embed(block).getByTestId("stage")).toHaveAttribute(
+            "data-example-theme",
+            "dark",
+        );
+        expect(errors).toEqual([]);
+        await page.close();
+    }
+});
+
+test("gantt's showcase, the project plan, in every framework", async ({
+    browser,
+}) => {
+    // the gantt fixture's showcase is its `project-plan` (theme `light`), a fill example with no
+    // overlay, embedded by React, Vue and Angular (fixtures/README.md). The site opens in dark:
+    // the page's light theme is set aside for the first dark one (AGENTS.md rule 4)
+    for (const framework of ["react", "vue", "angular"]) {
+        const page = await browser.newPage();
+        await page.addInitScript((chosen) => {
+            if (window === window.top) {
+                localStorage.setItem("@fragiola:framework", chosen);
+            }
+        }, framework);
+        const errors = collectErrors(page);
+        await page.goto("gantt/");
+        const block = page.locator(
+            '[data-example="project-plan"][data-variant="showcase"]',
         );
         const frame = await expectReady(block);
         await expect(frame).toHaveAttribute("data-framework", framework);
