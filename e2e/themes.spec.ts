@@ -2,9 +2,9 @@ import { expect, test } from "@playwright/test";
 import { DOCKABLE, embed, openExample, setSiteTheme } from "./helpers";
 
 // The example themes (§4, §5.1), ported from dockable's docs e2e/themes.spec.ts: every theme of
-// examples.json reaches the embed before its first paint and paints a different floor, whatever
-// the site's own theme; a missing or unknown theme is the first theme of the site's scheme (dark
-// by default).
+// examples.json reaches the embed before its first paint and paints a different floor, from either
+// site theme; picking a theme of the other scheme switches the site's theme with it (AGENTS.md
+// rule 4); a missing or unknown theme is the first theme of the site's scheme (dark by default).
 
 const floor = (page: import("@playwright/test").Page) =>
     embed(page.getByTestId("stage"))
@@ -31,6 +31,13 @@ for (const site of ["light", "dark"] as const) {
                 theme.name,
             );
             await expect(html).toHaveAttribute("data-theme", theme.scheme);
+            // the site follows the picked theme's scheme
+            const site = page.locator("html");
+            if (theme.scheme === "dark") {
+                await expect(site).toHaveClass(/\bdark\b/);
+            } else {
+                await expect(site).not.toHaveClass(/\bdark\b/);
+            }
             seen.add(await floor(page));
         }
         expect(seen.size).toBe(DOCKABLE.examples.themes.length);

@@ -96,6 +96,8 @@ test("the theme switcher changes the example's theme and the URL, without a relo
     await expect(swatches).toHaveCount(2);
     await page.locator('[data-theme-option="terminal"]').click();
     await expect(stage).toHaveAttribute("data-example-theme", "terminal");
+    // a theme of the other scheme switches the site's theme with it (AGENTS.md rule 4)
+    await expect(page.locator("html")).toHaveClass(/\bdark\b/);
     // the embed follows through the theme message: same window, new theme
     await expect(embed(stage).locator("html")).toHaveAttribute(
         "data-example-theme",
@@ -105,14 +107,26 @@ test("the theme switcher changes the example's theme and the URL, without a relo
     expect(await frameMarked(stage)).toBe(true);
     await expect(page).toHaveURL(/theme=terminal/);
     expect(await marked(page)).toBe(true);
+    // reloaded on a light site (the init script), the chosen dark theme is set aside, never
+    // switching the site, and comes back with the site's dark, by message
     await page.reload();
-    await expect(page.getByTestId("stage")).toHaveAttribute(
+    const again = page.getByTestId("stage");
+    await expect(page.locator("html")).not.toHaveClass(/\bdark\b/);
+    await expect(again).toHaveAttribute("data-example-theme", "light");
+    await expectReady(again);
+    await expect(embed(again).locator("html")).toHaveAttribute(
+        "data-example-theme",
+        "light",
+    );
+    await expect(page).toHaveURL(/theme=terminal/);
+    await markFrame(again);
+    await page.locator("[data-theme-toggle]:visible").first().click();
+    await expect(again).toHaveAttribute("data-example-theme", "terminal");
+    await expect(embed(again).locator("html")).toHaveAttribute(
         "data-example-theme",
         "terminal",
     );
-    await expect(
-        embed(page.getByTestId("stage")).locator("html"),
-    ).toHaveAttribute("data-example-theme", "terminal");
+    expect(await frameMarked(again)).toBe(true);
 });
 
 test("the chosen theme is remembered per project; one framework, no switcher", async ({
@@ -560,6 +574,8 @@ test("the list keeps its scroll, the filter and the theme while moving between e
     page,
 }) => {
     await page.setViewportSize({ width: 1280, height: 420 });
+    // paper is a light theme: shown on a light site only (AGENTS.md rule 4)
+    await setSiteTheme(page, "light");
     await openExample(page, "dockable", first.id, { theme: "paper" });
     const list = page.getByRole("navigation", { name: "Examples" });
     const scroller = list.locator('[data-slot="sidebar-content"]');

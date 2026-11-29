@@ -290,10 +290,18 @@ test("theme, base and Reset", async ({ page }) => {
         "data-example-theme",
         "dark",
     );
+    // a theme of the other scheme switches the site's theme with it (AGENTS.md rule 4)
     await scope.locator('[data-theme-option="light"]').click();
+    await expect(page.locator("html")).not.toHaveClass(/\bdark\b/);
     await expect(embed(scope).locator("html")).toHaveAttribute(
         "data-example-theme",
         "light",
+    );
+    // and the site's toggle re-themes the block, by message
+    await page.locator("[data-theme-toggle]:visible").first().click();
+    await expect(embed(scope).locator("html")).toHaveAttribute(
+        "data-example-theme",
+        "dark",
     );
 
     // Reset remounts the example

@@ -276,9 +276,11 @@ test("in the gallery the overlay covers the list and the code panel, in fullscre
     }
 });
 
+// an example's theme is always of the site's scheme (AGENTS.md rule 4): a light example on a
+// light site, a dark one on a dark site
 for (const [site, example] of [
-    ["dark", "light"],
-    ["light", "dark"],
+    ["light", "light"],
+    ["dark", "dark"],
 ] as const) {
     test(`a promoted frame is transparent: a ${example} example on a ${site} site`, async ({
         page,
@@ -288,11 +290,17 @@ for (const [site, example] of [
             theme: example,
         });
         const frame = stage.getByTestId("example-frame");
-        // the iframe's scheme is its theme's, which differs from the site's here
+        // the iframe's scheme is its theme's, set on the frame itself (not only inherited from
+        // the site's root), the root's the same (§5.1)
         await expect(frame.locator("iframe")).toHaveCSS(
             "color-scheme",
             example,
         );
+        expect(
+            await frame
+                .locator("iframe")
+                .evaluate((el) => (el as HTMLElement).style.colorScheme),
+        ).toBe(example);
         await expect(embed(stage).locator("html")).toHaveCSS(
             "color-scheme",
             example,

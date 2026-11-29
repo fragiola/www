@@ -150,16 +150,19 @@ test("wider than the prose column; the chips wrap on a phone, no sideways scroll
     ).toBe(true);
 });
 
-test("the landing's theme on the slide: dockable's showcase is terminal", async ({
+test("the landing's theme on the slide, within the site's scheme: dockable's showcase is terminal in dark, light in light, by message", async ({
     page,
 }) => {
     const live = await openCarousel(page);
     await live.getByRole("tab", { name: /Dockable/ }).click();
     await expectReady(live);
-    await expect(embed(live).locator("html")).toHaveAttribute(
-        "data-example-theme",
-        "terminal",
-    );
+    const html = embed(live).locator("html");
+    await expect(html).toHaveAttribute("data-example-theme", "terminal");
+    await page.locator("[data-theme-toggle]:visible").first().click();
+    await expect(page.locator("html")).not.toHaveClass(/\bdark\b/);
+    await expect(html).toHaveAttribute("data-example-theme", "light");
+    await page.locator("[data-theme-toggle]:visible").first().click();
+    await expect(html).toHaveAttribute("data-example-theme", "terminal");
 });
 
 test("keyboard: Tab reaches the picker, arrows, Home and End move, the embed is reachable", async ({
