@@ -229,10 +229,7 @@ export function createMenuParts(P: MenuNamespace) {
                 >
                     <P.Popup
                         data-slot="menu-content"
-                        className={cn(
-                            popup.content("z-50 outline-none"),
-                            className as string,
-                        )}
+                        className={cn(popup.content(), className as string)}
                         {...props}
                     />
                 </P.Positioner>
@@ -242,7 +239,7 @@ export function createMenuParts(P: MenuNamespace) {
 
     function SubContent({
         className,
-        side = "right",
+        side = "inline-end",
         ...props
     }: React.ComponentProps<typeof Content>) {
         return (
