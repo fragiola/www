@@ -43,8 +43,14 @@ Do not "fix" these.
    `../ui`, then re-copy. Biome does not organize their imports (`biome.json`): the registry's
    aliases, resolved, reorder them.
 4. **The site resolves the theme.** The embeds never read the site's `localStorage`: the site
-   resolves its own theme (including `system`) and always passes an explicit example theme — the
-   chosen one, else the first theme of the site's scheme.
+   resolves its own theme (including `system`) and always passes an explicit example theme **of
+   the site's scheme**, on every surface (docs, landings, the carousel and palette, the gallery,
+   the Blocks page, Create): the preferred one (a page's `theme=`, the gallery's `?theme=` or
+   remembered one, the swatch picked) while it is of that scheme, else the first theme of the
+   scheme (`exampleTheme()`, `components/example-theme.ts`). Toggling the site re-themes every
+   frame. Picking a swatch of the other scheme switches the site's theme first
+   (`components/theme-switcher.tsx`); a URL or remembered theme of the other scheme never does, it
+   waits for the site to come back to its scheme.
 5. **A page carries no code.** The code panel's files are static JSON written by `prepare:site`
    (`public/<slug>/code/`, highlighted with Shiki at build time) and fetched when a panel opens;
    the manifest's `shared` files once per project and framework (`lib/code.ts`). The panel itself
