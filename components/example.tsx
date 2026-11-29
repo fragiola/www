@@ -1,5 +1,10 @@
 import { ExampleBlock } from "@/components/example-block";
-import { getExample, getProject, themeSummaries } from "@/lib/projects";
+import {
+    exampleUrl,
+    getExample,
+    getProject,
+    themeSummaries,
+} from "@/lib/projects";
 
 // <Example id framework? theme? height? variant? label?> (§3.4), on the server: reads the example from
 // the manifests and hands the client only what the embed and the code panel need. The export was
@@ -42,6 +47,7 @@ export function Example({
                 }),
             )}
             variant={variant}
+            {...(example.block ? { href: exampleUrl(project, example) } : {})}
             {...(variant === "showcase"
                 ? {
                       adapters: {

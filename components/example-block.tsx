@@ -38,6 +38,14 @@ const CodePanel = dynamic(
 // does not have says so. The theme is the page's `theme`, else the site scheme's default, and
 // follows the site when it changes.
 
+/** A link with a query, before its hash (a block's link ends with `#<id>`, v1.9). */
+function withQuery(href: string, query: string): string {
+    const at = href.indexOf("#");
+    return at < 0
+        ? `${href}${query}`
+        : `${href.slice(0, at)}${query}${href.slice(at)}`;
+}
+
 export interface ExampleBlockProps {
     slug: string;
     id: string;
@@ -55,6 +63,8 @@ export interface ExampleBlockProps {
     label?: string;
     /** showcase: the project's adapters (v1.5), drawn above it, and the frameworks with docs */
     adapters?: { list: string[]; frameworks: string[] };
+    /** where the example is read: its gallery entry, else (a block, v1.9) its Blocks page */
+    href?: string;
 }
 
 const toolButton =
@@ -71,6 +81,7 @@ export function ExampleBlock({
     variant: kind,
     label,
     adapters,
+    href,
 }: ExampleBlockProps) {
     const chosen = useFramework();
     const framework = pinned ?? chosen;
@@ -79,7 +90,7 @@ export function ExampleBlock({
     const [resetKey, setResetKey] = useState(0);
     // showcase: the theme the reader picked, over the page's and the site's
     const [picked, setPicked] = useState<string>();
-    const gallery = `/${slug}/examples/${id}/`;
+    const gallery = href ?? `/${slug}/examples/${id}/`;
     const variant = variants[framework];
     const theme =
         picked ??
@@ -167,7 +178,7 @@ export function ExampleBlock({
                         buttonClassName="inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-palette-accent/85 text-xs outline-none hover:bg-palette-soft focus-visible:ring-2 focus-visible:ring-palette-ring aria-pressed:bg-palette-soft aria-pressed:text-palette-contrast"
                     />
                     <Link
-                        href={`${gallery}?${query}`}
+                        href={withQuery(gallery, `?${query}`)}
                         data-testid="see-the-code"
                         className="ms-auto text-palette-contrast text-sm underline-offset-4 hover:underline"
                     >
@@ -215,7 +226,10 @@ export function ExampleBlock({
                         Reset
                     </button>
                     <Link
-                        href={`${gallery}${pinned ? `?framework=${pinned}` : ""}`}
+                        href={withQuery(
+                            gallery,
+                            pinned ? `?framework=${pinned}` : "",
+                        )}
                         className={toolButton}
                     >
                         <SquareArrowOutUpRight

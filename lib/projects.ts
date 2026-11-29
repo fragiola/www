@@ -2,7 +2,12 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { Root } from "fumadocs-core/page-tree";
 import { docsIcon } from "@/components/docs-icon";
-import { docsHref, exampleHref, siteHref } from "@/lib/contract/links";
+import {
+    blockHref,
+    docsHref,
+    exampleHref,
+    siteHref,
+} from "@/lib/contract/links";
 import {
     type LandingExample,
     landingExample,
@@ -19,6 +24,7 @@ import type {
     DocsConfig,
     ExamplesConfig,
     Manifest,
+    ManifestBlock,
     ManifestExample,
     ProjectEntry,
     ProjectInfo,
@@ -291,6 +297,8 @@ export interface GalleryExample {
     level: string;
     order: number;
     variants: Record<string, ExampleVariant>;
+    /** v1.9: a block (§2): on the Blocks page, never in the gallery */
+    block?: ManifestBlock;
 }
 
 export interface Gallery {
@@ -354,14 +362,33 @@ export function getExample(
         variants[framework] = variantOf(project, example);
     }
     return first
-        ? { id, level: first.level, order: first.order, variants }
+        ? {
+              id,
+              level: first.level,
+              order: first.order,
+              variants,
+              ...(first.block ? { block: first.block } : {}),
+          }
         : undefined;
 }
 
+/**
+ * Where an example is read on the site: its gallery entry, or for a block (v1.9) its place on its
+ * category's Blocks page.
+ */
+export function exampleUrl(project: Project, example: GalleryExample): string {
+    return example.block
+        ? blockHref(project.slug, example.block.category, example.id)
+        : exampleHref(project.slug, example.id);
+}
+
+/** The gallery's examples (§4): every example but the blocks (v1.9), which have their page. */
 export function getGallery(project: Project): Gallery {
     const ids = new Set<string>();
     for (const manifest of project.manifests.values()) {
-        for (const example of manifest.examples) ids.add(example.id);
+        for (const example of manifest.examples) {
+            if (!example.block) ids.add(example.id);
+        }
     }
     const levels = project.examples.levels.map((level) => level.id);
     const examples = [...ids]
@@ -381,6 +408,64 @@ export function getGallery(project: Project): Gallery {
         themes: themeSummaries(project),
         examples,
     };
+}
+
+// ─── the Blocks page (v1.9, §2) ──────────────────────────────────────────────
+
+/** A block of the Blocks page: an example with a `block`, what its viewer needs. */
+export interface BlockEntry {
+    id: string;
+    category: string;
+    /** the registry item its install command names */
+    item: string;
+    /** `npx shadcn@latest add <namespace>/<item>` */
+    install: string;
+    variants: Record<string, ExampleVariant>;
+}
+
+/** Every block of a project, by category (declared order), then `order`, then id. */
+function allBlocks(project: Project): BlockEntry[] {
+    const ids = new Set<string>();
+    for (const manifest of project.manifests.values()) {
+        for (const example of manifest.examples) {
+            if (example.block) ids.add(example.id);
+        }
+    }
+    const categories = (project.blocks?.categories ?? []).map((c) => c.id);
+    return [...ids]
+        .flatMap((id) => {
+            const example = getExample(project, id);
+            return example?.block ? [{ ...example, block: example.block }] : [];
+        })
+        .sort(
+            (a, b) =>
+                categories.indexOf(a.block.category) -
+                    categories.indexOf(b.block.category) ||
+                a.order - b.order ||
+                a.id.localeCompare(b.id),
+        )
+        .map((example) => ({
+            id: example.id,
+            category: example.block.category,
+            item: example.block.item,
+            install: installCommand([example.block.item]),
+            variants: example.variants,
+        }));
+}
+
+/**
+ * The blocks of one page of the Blocks page: a category's, or Featured's (no category), in
+ * `featured` order. Empty for a project without `blocks`.
+ */
+export function getBlocks(project: Project, category?: string): BlockEntry[] {
+    const blocks = allBlocks(project);
+    if (category !== undefined) {
+        return blocks.filter((block) => block.category === category);
+    }
+    return (project.blocks?.featured ?? []).flatMap((id) => {
+        const block = blocks.find((entry) => entry.id === id);
+        return block ? [block] : [];
+    });
 }
 
 export function firstExampleUrl(project: Project): string | undefined {
@@ -447,7 +532,7 @@ function liveExample(
         ...(tag.framework ? { framework: tag.framework } : {}),
         ...(tag.height ? { height: tag.height } : {}),
         landing: `/${project.slug}/`,
-        gallery: exampleHref(project.slug, id),
+        gallery: exampleUrl(project, example),
     };
 }
 
