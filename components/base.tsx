@@ -62,6 +62,35 @@ export function useBaseDir(): string {
     return baseDir(useBase());
 }
 
+/** The base switch of a toolbar (the gallery's, a block's): site-wide, like the framework's. */
+export function BaseSwitcher({
+    bases,
+    value,
+    buttonClassName,
+}: {
+    bases: BaseInfo[];
+    value: string;
+    buttonClassName: string;
+}) {
+    return (
+        <fieldset className="flex items-center gap-1">
+            <legend className="sr-only">Base</legend>
+            {bases.map((base) => (
+                <button
+                    key={base.name}
+                    type="button"
+                    aria-pressed={value === base.name}
+                    data-base-option={base.name}
+                    className={buttonClassName}
+                    onClick={() => setBase(base.name)}
+                >
+                    {base.title}
+                </button>
+            ))}
+        </fieldset>
+    );
+}
+
 /** The docs sidebar's base select, under the framework's: only for a project with bases. */
 export function BaseSelect() {
     const bases = useProjectFrameworks()?.bases ?? [];
