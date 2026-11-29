@@ -30,12 +30,12 @@ for the tests. No other fixture declares bases, so both cases are built.
 
 For v1.7 dockable's landing `Hero` orders its actions examples, then the agent (`/ai`, the site's
 AI agents docs), then the docs; every landing gets the agent band (after dockable's, data-grid's,
-primitives' and calendar's showcase, after the others' `Hero`).
+primitives', calendar's and query-builder's showcase, after the others' `Hero`).
 ui exports a stand-in `palettes` example (React only), so the organization's landing builds its
 "One class, one palette" section; the tests cover its absence (no section) on a copy
 (`tests/featured.test.ts`).
 
-For v1.5 every library but flow, primitives and calendar lists `adapters` (`vanilla`, `react`, `vue`, `angular`) and ui none, so
+For v1.5 every library but flow, primitives, calendar and query-builder lists `adapters` (`vanilla`, `react`, `vue`, `angular`) and ui none, so
 both cases are built; most fixtures embed React only, so the landing shows linked and plain adapters.
 
 For v1.4 ui's sidebar names icons (§3.1): every section has one, and the Installation page too,
@@ -69,6 +69,11 @@ has the overlay's styles, like ui's.
 `team-planner` example (theme `light`), an `"overlay": true` example whose event editor is a modal
 dialog, so it is promoted from the showcase too (`e2e/promotion.spec.ts`), and its `Hero` links
 the agent (`/ai`) as the real landing does.
+`query-builder` was written the same way when it joined, with three frameworks (`react`, `vue`,
+`angular`), five themes, three levels and, like the real export, no `adapters`; its landing's
+showcase is the `nested-groups` example (theme `light`), a `flow` example with no overlay, checked
+in every framework (`e2e/landing.spec.ts`), and its `Hero` links the agent (`/ai`) as the real
+landing does. Its `app.css` is calendar's without the overlay's styles.
 
 What is **not** the real projects':
 
