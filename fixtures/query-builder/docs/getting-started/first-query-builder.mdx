@@ -1,0 +1,18 @@
+---
+title: Your first query builder
+description: A typed query, part by part, from the root and its model to the group, its rules and the controls each rule wires.
+---
+
+## A query, part by part
+
+```tsx title="query.tsx"
+<QueryBuilder.Root model={model}>
+    <QueryBuilder.Group>
+        <QueryBuilder.Rules />
+    </QueryBuilder.Group>
+</QueryBuilder.Root>
+```
+
+<Example id="basic" />
+
+See [nested groups](/examples/nested-groups) and [export to SQL](/examples/export-sql).

@@ -1,0 +1,71 @@
+{
+    "files": {
+        "basic/index.vue": {
+            "lang": "vue",
+            "content": "<script setup lang=\"ts\">\nimport { QueryBuilder } from \"@fragiola/query-builder-vue\";\n\n// Basic: a placeholder source of the www fixture.\n</script>\n\n<template>\n    <QueryBuilder.Rule />\n</template>\n"
+        },
+        "nested-groups/index.vue": {
+            "lang": "vue",
+            "content": "<script setup lang=\"ts\">\nimport { QueryBuilder } from \"@fragiola/query-builder-vue\";\n\n// Nested groups: a placeholder source of the www fixture.\n</script>\n\n<template>\n    <QueryBuilder.Group />\n</template>\n"
+        },
+        "export-sql/index.vue": {
+            "lang": "vue",
+            "content": "<script setup lang=\"ts\">\nimport { QueryBuilder } from \"@fragiola/query-builder-vue\";\n\n// Export to SQL: a placeholder source of the www fixture.\n</script>\n\n<template>\n    <QueryBuilder.Root />\n</template>\n"
+        }
+    },
+    "examples": [
+        {
+            "id": "basic",
+            "title": "Basic",
+            "description": "A query of rules joined by a combinator: you render the field, operator and value controls, and the part hooks wire them.",
+            "level": "basics",
+            "order": 1,
+            "features": [
+                "QueryBuilder.Root",
+                "Group",
+                "Rules",
+                "Rule",
+                "useRuleField"
+            ],
+            "docs": "/docs/getting-started/first-query-builder",
+            "layout": "flow",
+            "height": 420,
+            "files": ["basic/index.vue"],
+            "registry": [],
+            "packages": ["@fragiola/query-builder-vue"]
+        },
+        {
+            "id": "nested-groups",
+            "title": "Nested groups",
+            "description": "Groups inside groups, each with its own combinator and a NOT toggle, drawn with branch lines: the recursion is yours.",
+            "level": "basics",
+            "order": 2,
+            "features": [
+                "Rules children function",
+                "Combinator",
+                "Not",
+                "group.add"
+            ],
+            "docs": "/docs/getting-started/introduction",
+            "layout": "flow",
+            "height": 420,
+            "files": ["nested-groups/index.vue"],
+            "registry": [],
+            "packages": ["@fragiola/query-builder-vue"]
+        },
+        {
+            "id": "export-sql",
+            "title": "Export to SQL",
+            "description": "The query as SQL, parameterized by default, in five dialects: values become placeholders, only configured fields are written.",
+            "level": "data",
+            "order": 1,
+            "features": ["formatSql", "params", "dialect"],
+            "docs": "/docs/getting-started/first-query-builder",
+            "layout": "flow",
+            "height": 520,
+            "files": ["export-sql/index.vue"],
+            "registry": [],
+            "packages": ["@fragiola/query-builder-vue"]
+        }
+    ]
+}

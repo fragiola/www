@@ -68,5 +68,12 @@
         "ref": "main",
         "localPath": "../calendar",
         "devUrl": "http://localhost:5192"
+    },
+    {
+        "slug": "query-builder",
+        "repo": "https://github.com/fragiola/query-builder.git",
+        "ref": "main",
+        "localPath": "../query-builder",
+        "devUrl": "http://localhost:5198"
     }
 ]

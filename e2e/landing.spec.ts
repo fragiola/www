@@ -287,8 +287,8 @@ test("no adapters row on a landing without a showcase", async ({ page }) => {
 test("the agent band on every landing, once, after the showcase (else the hero)", async ({
     page,
 }) => {
-    // v1.7 (§3.5): www's, the same on every landing; dockable, data-grid, primitives and calendar
-    // have a showcase
+    // v1.7 (§3.5): www's, the same on every landing; dockable, data-grid, primitives, calendar and
+    // query-builder have a showcase
     const after = {
         dockable: '[data-variant="showcase"]',
         "data-grid": '[data-variant="showcase"]',
@@ -300,6 +300,7 @@ test("the agent band on every landing, once, after the showcase (else the hero)"
         flow: '[data-testid="hero"]',
         primitives: '[data-variant="showcase"]',
         calendar: '[data-variant="showcase"]',
+        "query-builder": '[data-variant="showcase"]',
     };
     for (const [slug, previous] of Object.entries(after)) {
         await page.goto(`${slug}/`);
@@ -419,4 +420,32 @@ test("a docs page: the section above the title, the next page's description belo
     await expect(page).toHaveURL(
         /\/dockable\/docs\/getting-started\/first-layout\/$/,
     );
+});
+
+test("query-builder's showcase, the nested groups, in every framework", async ({
+    browser,
+}) => {
+    // the query-builder fixture's showcase is its `nested-groups` (theme `light`), a flow example
+    // with no overlay, embedded by React, Vue and Angular (fixtures/README.md)
+    for (const framework of ["react", "vue", "angular"]) {
+        const page = await browser.newPage();
+        await page.addInitScript((chosen) => {
+            if (window === window.top) {
+                localStorage.setItem("@fragiola:framework", chosen);
+            }
+        }, framework);
+        const errors = collectErrors(page);
+        await page.goto("query-builder/");
+        const block = page.locator(
+            '[data-example="nested-groups"][data-variant="showcase"]',
+        );
+        const frame = await expectReady(block);
+        await expect(frame).toHaveAttribute("data-framework", framework);
+        await expect(embed(block).getByTestId("stage")).toHaveAttribute(
+            "data-example-theme",
+            "light",
+        );
+        expect(errors).toEqual([]);
+        await page.close();
+    }
 });

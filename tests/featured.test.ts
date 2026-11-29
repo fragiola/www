@@ -69,6 +69,7 @@ describe("the carousel's slides, from the fixtures", () => {
             ["flow", "workflow-builder"],
             ["primitives", "dialog"],
             ["calendar", "team-planner"],
+            ["query-builder", "nested-groups"],
         ]);
         const dockable = slides[1];
         expect(dockable?.theme).toBe("terminal");

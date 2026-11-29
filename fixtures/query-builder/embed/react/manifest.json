@@ -1,0 +1,71 @@
+{
+    "files": {
+        "basic/index.tsx": {
+            "lang": "tsx",
+            "content": "\"use client\";\n\nimport { QueryBuilder } from \"@fragiola/query-builder-react\";\n\n// Basic: a placeholder source of the www fixture.\nexport default function Example() {\n    return <QueryBuilder.Rule />;\n}\n"
+        },
+        "nested-groups/index.tsx": {
+            "lang": "tsx",
+            "content": "\"use client\";\n\nimport { QueryBuilder } from \"@fragiola/query-builder-react\";\n\n// Nested groups: a placeholder source of the www fixture.\nexport default function Example() {\n    return <QueryBuilder.Group />;\n}\n"
+        },
+        "export-sql/index.tsx": {
+            "lang": "tsx",
+            "content": "\"use client\";\n\nimport { QueryBuilder } from \"@fragiola/query-builder-react\";\n\n// Export to SQL: a placeholder source of the www fixture.\nexport default function Example() {\n    return <QueryBuilder.Root />;\n}\n"
+        }
+    },
+    "examples": [
+        {
+            "id": "basic",
+            "title": "Basic",
+            "description": "A query of rules joined by a combinator: you render the field, operator and value controls, and the part hooks wire them.",
+            "level": "basics",
+            "order": 1,
+            "features": [
+                "QueryBuilder.Root",
+                "Group",
+                "Rules",
+                "Rule",
+                "useRuleField"
+            ],
+            "docs": "/docs/getting-started/first-query-builder",
+            "layout": "flow",
+            "height": 420,
+            "files": ["basic/index.tsx"],
+            "registry": [],
+            "packages": ["@fragiola/query-builder-react"]
+        },
+        {
+            "id": "nested-groups",
+            "title": "Nested groups",
+            "description": "Groups inside groups, each with its own combinator and a NOT toggle, drawn with branch lines: the recursion is yours.",
+            "level": "basics",
+            "order": 2,
+            "features": [
+                "Rules children function",
+                "Combinator",
+                "Not",
+                "group.add"
+            ],
+            "docs": "/docs/getting-started/introduction",
+            "layout": "flow",
+            "height": 420,
+            "files": ["nested-groups/index.tsx"],
+            "registry": [],
+            "packages": ["@fragiola/query-builder-react"]
+        },
+        {
+            "id": "export-sql",
+            "title": "Export to SQL",
+            "description": "The query as SQL, parameterized by default, in five dialects: values become placeholders, only configured fields are written.",
+            "level": "data",
+            "order": 1,
+            "features": ["formatSql", "params", "dialect"],
+            "docs": "/docs/getting-started/first-query-builder",
+            "layout": "flow",
+            "height": 520,
+            "files": ["export-sql/index.tsx"],
+            "registry": [],
+            "packages": ["@fragiola/query-builder-react"]
+        }
+    ]
+}
