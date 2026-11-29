@@ -1,4 +1,4 @@
-# Site export contract, v1.8
+# Site export contract, v1.9
 
 `fragiola.com` is one static site built by this repo (`www`) from the exports of separate
 project repos (`ui`, `dockable`, and later `grid`, `scheduler`, …). A project never ships a docs
@@ -9,7 +9,7 @@ panel, the site theme.
 This file is the source of truth. A project states the version it implements
 (`project.json` → `contract`), and `www` rejects an export that does not match.
 
-Changes in v1.8, v1.7, v1.6, v1.5, v1.4, v1.3, v1.2 and v1.1, and from v0 (the POC), are listed at the end.
+Changes in v1.9, v1.8, v1.7, v1.6, v1.5, v1.4, v1.3, v1.2 and v1.1, and from v0 (the POC), are listed at the end.
 
 ---
 
@@ -73,7 +73,15 @@ embed apps (§5) with hot reload, so `www` in dev can proxy `/<slug>/embed/**` t
     "bases": [                                           // v1.8, optional: the primitive libraries (§5.6, §7)
         { "name": "primitives", "title": "Fragiola Primitives", "default": true },
         { "name": "base", "title": "Base UI" }
-    ]
+    ],
+    "blocks": {                                          // v1.9, optional: a Blocks page (§2)
+        "title": "Blocks",
+        "description": "One sentence, 50–160 characters.",
+        "categories": [
+            { "id": "login", "title": "Login", "description": "One sentence, 50–160 characters." }
+        ],
+        "featured": ["login-01", "dashboard-01"]       // block example ids (§5.3)
+    }
 }
 ```
 
@@ -107,6 +115,18 @@ embed apps (§5) with hot reload, so `www` in dev can proxy `/<slug>/embed/**` t
   choice is site-wide (`?base=<name>` in a shared link), remembered like the framework, and a
   project that does not offer the chosen base shows its default one. Absent, the project has one
   base and nothing to switch. A project on one base declares none.
+- `blocks` (v1.9, optional): the project ships a **Blocks page**, as shadcn/ui has: ready-made
+  sections (a login form, a dashboard) shown one under the other, each in a large live preview
+  with its code and its install command, served by `www` at `/<slug>/blocks/` (Featured) and
+  `/<slug>/blocks/<category>/` (one per category), with a chip per page. `title` (at most 60
+  characters) is the page's heading and gives its `<title>` like a docs page's (§3.6),
+  `description` (50–160 characters, as plain text) its lead and meta description. `categories`
+  lists 1 or more `{ id, title, description }` in the chips' order: `id` is lowercase letters,
+  digits and dashes, unique and not `featured`; `title` at most 60 characters and `description`
+  50–160, as the category page's. `featured` lists 1 or more unique ids of block examples, the
+  Featured page's in order. The blocks themselves are manifest examples with a `block` (§5.3):
+  every category has at least one, and a block example needs `blocks`. Absent, the project has no
+  Blocks page, no `/<slug>/blocks/` route and no link to one.
 
 ## 3. Pages
 
@@ -172,11 +192,14 @@ Pages link **base-free**, as if the project were at the root:
 | `/examples/add-tabs` | `/<slug>/examples/add-tabs` (the gallery, §4) |
 | `/` | `/<slug>` (the landing) |
 | `/create` | `/<slug>/create` (the Create page, v1.6: only when `project.json` declares `create`, §5.5) |
+| `/blocks`, `/blocks/<category>#<id>` | `/<slug>/blocks`, `/<slug>/blocks/<category>#<id>` (the Blocks page, v1.9: only when `project.json` declares `blocks`; the anchor is a block on that page) |
 | `/ai` | `/ai/docs/mcp` (v1.7: the site's AI agents docs, the MCP server's setup first; the same for every project, never `/<slug>/ai`) |
 
 Relative file links (`../x.mdx`) are not allowed. `www` rewrites links and **fails the build on a
 link to a page, anchor or example that does not exist**, and on a `/create` link (which takes no
-anchor) from a project that declares no `create`.
+anchor) from a project that declares no `create`. v1.9: a `/blocks` link from a project that
+declares no `blocks`, to a category it does not declare or with an anchor that is not a block of
+that page, fails too, and so does `/examples/<id>` to a block example (it is not in the gallery).
 
 `/ai` (v1.7) is **reserved**: it is not the project's, it is the site's AI agents docs (the MCP
 server and the agent skills, written by `www`). It may take an anchor (`/ai#set-it-up-in-your-client`,
@@ -262,7 +285,7 @@ not repeat it anywhere.
 - **Share image.** One per project, drawn by `www` from the project's `title` and `description`;
   its docs and examples use it.
 - **Sitemap, `robots.txt` and structured data.** The sitemap lists the landing, every docs page
-  and every example. The landing is a `SoftwareSourceCode` (with `keywords`, §2), a docs page a
+  and every example, and (v1.9) the Blocks pages. The landing is a `SoftwareSourceCode` (with `keywords`, §2), a docs page a
   `TechArticle` in its sidebar section's breadcrumb. The embed apps are never indexed (§5.1).
 
 What a project writes: a specific `title`; a `description` of 50–160 characters that a person
@@ -291,6 +314,8 @@ as it exists today, made generic:
 - **URL state**: `?theme=<name>`, `?code=1`, `?framework=<name>`. The chosen example theme is
   remembered per project; the framework choice is site-wide.
 - An example missing in the selected framework says so instead of disappearing.
+- v1.9: block examples (§5.3) are not in the gallery: they are on the Blocks page (§2). A page
+  may still embed one with `<Example>`, and a docs page is not required to.
 
 ### `examples.json`
 
@@ -413,7 +438,8 @@ popovers, selects, tooltips) are not promoted: the manifest's `height` gives the
             "height": 480,                    // "fill": the height; "flow": the minimum height
             "files": ["add-tabs/index.tsx", "_kit/layout.tsx"],   // entry first
             "registry": ["select"],           // registry items it uses, without namespace
-            "packages": ["@fragiola/dockable-react"]
+            "packages": ["@fragiola/dockable-react"],
+            "block": { "category": "login", "item": "login-01" }   // v1.9, optional (§2)
         }
     ]
 }
@@ -423,6 +449,12 @@ popovers, selects, tooltips) are not promoted: the manifest's `height` gives the
 - `height` on a `flow` example is a floor: set it so overlays (menus, popovers, selects) fit
   without the component shrinking them.
 - The code panel shows the files **verbatim** (§6).
+- `block` (v1.9, optional): the example is a block of the Blocks page (§2), not a gallery entry
+  (§4). `category` is one of `blocks.categories`; `item` is the registry item its install command
+  names, without the namespace (§7), and exists in `r/` and in every base's `r/<base>/`. A block is
+  the same in every framework and on every base (§5.6). The Blocks page shows its preview at its
+  `height` and at the widths a reader picks (100%, 768 px, 375 px or dragged), so a block lays
+  itself out for any width; its code panel shows a file tree when it has more than one file.
 
 ### 5.5 The Create page (v1.6)
 
@@ -459,8 +491,8 @@ the same embed app built on that base at `embed/<framework>/<base>/`, with base
 
 - its `index.html` and every other HTML file follow §5.1 (`noindex`, the theme before the first
   paint, `color-scheme`), and it speaks §5.2 and §5.4 like the default base's app;
-- its `manifest.json` lists the **same example ids** as the default base's. The code readers see
-  is the same on every base (§6: an example imports the project's modules through `#/…`, which
+- its `manifest.json` lists the **same example ids** as the default base's, and (v1.9) the same
+  `block` on each. The code readers see is the same on every base (§6: an example imports the project's modules through `#/…`, which
   the base changes underneath), so `www` reads the code panel and the gallery from the default
   base's manifest only;
 - the Create page (§5.5) is the default base's only.
@@ -520,6 +552,15 @@ exist and list the same names as `r/index.json`, and `embed/<framework>/<base>/i
 is built for its own base and has a `manifest.json` of the same example ids; no item is exported
 twice on the same base.
 
+v1.9 adds: `project.json` `blocks`, when present, has a `title` of at most 60 characters, a
+`description` of 50–160, 1 or more categories with valid, unique ids, a title and a description
+each, and 1 or more unique `featured` ids; a manifest example's `block` is `{ category, item }`,
+its category declared, its item written without the namespace and present in `r/` and every
+base's `r/<base>/`; block examples require `blocks` and `blocks` at least one block example;
+`featured` names block examples and every category has a block; every framework and every base
+declares the same blocks; `/blocks` and `/blocks/<category>` links only when declared, to a
+category and a block that exist; no `/examples/<id>` link to a block.
+
 ## 9. Delivery
 
 `projects.json` in `www` lists `{ slug, repo, ref, localPath?, devUrl? }`. The deploy workflow
@@ -528,6 +569,20 @@ schedule, on demand, and on `repository_dispatch` sent by a project's CI after a
 default branch.
 
 ---
+
+## Changes in v1.9
+
+Additive: the file format is unchanged, `project.json` keeps `"contract": 1`, and a v1.8 export
+stays valid.
+
+- `project.json` `blocks` (optional): a Blocks page, its title, description, categories and
+  Featured blocks (§2), served at `/<slug>/blocks/` and `/<slug>/blocks/<category>/`.
+- A manifest example may carry `block: { category, item }` (§5.3): it is then a block, on the
+  Blocks page and not in the gallery (§4); its install command names `item`.
+- `/blocks` and `/blocks/<category>` (optionally `#<block id>`) are base-free links to it, valid
+  only when `blocks` is declared (§3.3).
+- `www` links the page from the project's header and docs, lists it in the sitemap, and checks it
+  (§8).
 
 ## Changes in v1.8
 

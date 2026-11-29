@@ -10,6 +10,9 @@ import { MCP_PATH } from "../site-paths.ts";
 //   /examples                  → /<slug>/examples/
 //   /                          → /<slug>/
 //   /create                    → /<slug>/create/ (v1.6: only when project.json declares create)
+//   /blocks                    → /<slug>/blocks/ (v1.9: the Blocks page's Featured, only when
+//                                project.json declares blocks)
+//   /blocks/<category>#<id>    → /<slug>/blocks/<category>/#<id> (v1.9: a category, a block on it)
 //   /ai                        → /ai/docs/mcp/ (v1.7: the site's AI agents docs, never /<slug>/ai)
 //   #anchor                    → #anchor (this page)
 //   https://…, mailto:…        → unchanged
@@ -23,6 +26,7 @@ export type LinkTarget =
     | { kind: "gallery"; hash?: string }
     | { kind: "example"; id: string; hash?: string }
     | { kind: "create"; hash?: string }
+    | { kind: "blocks"; category?: string; hash?: string }
     | { kind: "ai"; hash?: string }
     | { kind: "invalid"; reason: string };
 
@@ -59,6 +63,12 @@ export function parseLink(href: string): LinkTarget {
     if (path === "/") return withHash({ kind: "landing" as const });
     if (path === "/examples") return withHash({ kind: "gallery" as const });
     if (path === "/create") return withHash({ kind: "create" as const });
+    // v1.9: the Blocks page, Featured or one category
+    if (path === "/blocks") return withHash({ kind: "blocks" as const });
+    const blocks = /^\/blocks\/([^/]+)$/.exec(path);
+    if (blocks?.[1]) {
+        return withHash({ kind: "blocks" as const, category: blocks[1] });
+    }
     // v1.7: reserved and base-free, the same for every project (the site's, not /<slug>/ai)
     if (path === "/ai") return withHash({ kind: "ai" as const });
     if (path.startsWith("/ai/")) {
@@ -77,7 +87,7 @@ export function parseLink(href: string): LinkTarget {
     }
     return {
         kind: "invalid",
-        reason: `"${href}" is not a base-free link to a page (/docs/…), an example (/examples/…), the Create page (/create), the AI agents docs (/ai) or the landing (/)`,
+        reason: `"${href}" is not a base-free link to a page (/docs/…), an example (/examples/…), the Create page (/create), the Blocks page (/blocks, /blocks/<category>), the AI agents docs (/ai) or the landing (/)`,
     };
 }
 
@@ -101,6 +111,8 @@ export function targetHref(slug: string, target: LinkTarget): string {
             return `/${slug}/docs/${target.path}/${suffix(target.hash)}`;
         case "create":
             return `${createHref(slug)}${suffix(target.hash)}`;
+        case "blocks":
+            return `${blocksHref(slug, target.category)}${suffix(target.hash)}`;
         case "ai":
             return `${MCP_PATH}${suffix(target.hash)}`;
         case "invalid":
@@ -139,6 +151,19 @@ export function exampleHref(slug: string, id: string): string {
 /** The Create page of project `slug` (v1.6, §5.5). */
 export function createHref(slug: string): string {
     return `/${slug}/create/`;
+}
+
+/**
+ * The Blocks page of project `slug` (v1.9, §2): Featured, or one category's page. A block's own
+ * place is its category's page, at its id (`blockHref`).
+ */
+export function blocksHref(slug: string, category?: string): string {
+    return category ? `/${slug}/blocks/${category}/` : `/${slug}/blocks/`;
+}
+
+/** Where a block example lives (v1.9): its category's page, at its anchor. */
+export function blockHref(slug: string, category: string, id: string): string {
+    return `${blocksHref(slug, category)}#${id}`;
 }
 
 /**
