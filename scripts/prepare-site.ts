@@ -10,7 +10,8 @@
 //   .sources/ui/r (theme, palettes)   → styles/fragiola/ (the site is painted by Fragiola UI,
 //                                       installed the way a consumer installs it)
 //   pages, manifests, registries      → public/agents/** + public/llms.txt: the agent index
-//     + content/agents/overview.md      (lib/agents.ts), what AI agents and `fragiola mcp` read
+//     + content/agents/overview.md      (lib/agents.ts), what AI agents and `fragiola mcp` read;
+//     + project.json blocks (v1.9)      the Blocks pages are index pages with their Markdown
 //
 // Everything under public/<slug>/ is generated (marked with public/<slug>/.generated).
 //
@@ -244,8 +245,9 @@ for (const [tree, items] of trees) {
 }
 
 // ─── the agent index ─────────────────────────────────────────────────────────
-// /agents/index.json, a Markdown copy of every docs page, the overview and /llms.txt: what AI
-// agents read (fragiola/cli's `fragiola mcp`, docs/agent-index.md there is the contract).
+// /agents/index.json, a Markdown copy of every docs page (and of the Blocks pages, v1.9), the
+// overview and /llms.txt: what AI agents read (fragiola/cli's `fragiola mcp`, docs/agent-index.md
+// there is the contract).
 const AGENTS_OUT = join(PUBLIC, "agents");
 rmSync(AGENTS_OUT, { recursive: true, force: true });
 const agents = buildAgentFiles(reads, {

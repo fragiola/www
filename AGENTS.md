@@ -142,7 +142,9 @@ lib/layout.shared.tsx       what the site header shows (siteHeader), computed at
 lib/cn.ts                   Fragiola UI's cn, copied from ui's registry (pnpm registry:copy)
 lib/base.ts                 Fragiola UI's base adapter (Fragiola Primitives), copied likewise
 lib/agents.ts               the agent index: /agents/index.json (fragiola/cli docs/agent-index.md v1), a
-                            Markdown copy of every docs page, /agents/overview.md, /llms.txt
+                            Markdown copy of every docs page, /agents/overview.md, /llms.txt; the Blocks
+                            pages (v1.9) as `pages` entries after the docs pages (v1 has no field of
+                            their own), each with its Markdown (/agents/<slug>/blocks[/<category>].md)
 content/agents/overview.md  the ecosystem for AI agents, hand-written (served as /agents/overview.md)
 lib/seo.ts                  titles, meta descriptions, canonical URLs, Open Graph/Twitter, JSON-LD (rule 10)
 lib/site-paths.ts           the AI agents space (AI_SPACE) and its entry paths, import-free (client components, scripts)

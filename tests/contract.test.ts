@@ -956,6 +956,152 @@ describe("project, manifests and examples.json (§2, §4, §5)", () => {
     });
 });
 
+describe("malformed manifests (§5.3): located problems, never a throw", () => {
+    // a manifest's examples, files and blocks of the wrong kind, in the default base's manifest
+    // and in a non-default base's (ui's fixture has the base "base")
+    const MANIFEST = "dockable/embed/react/manifest.json";
+    const BASE_MANIFEST = "ui/embed/react/base/manifest.json";
+    const editManifest = (
+        file: string,
+        edit: (manifest: Record<string, unknown>) => void,
+    ) => editJson<Record<string, unknown>>(file, edit);
+    /** The `<line>:<column>` of the first line of a copied file that is `text`, trimmed. */
+    const placeOf = (file: string, text: string) => {
+        const lines = readFileSync(path(file), "utf-8").split("\n");
+        const index = lines.findIndex((line) => line.trim() === text);
+        const line = lines[index] ?? "";
+        return `${index + 1}:${line.length - line.trimStart().length + 1}`;
+    };
+    const lineOf = (file: string, text: string) =>
+        readFileSync(path(file), "utf-8")
+            .split("\n")
+            .findIndex((line) => line.includes(text)) + 1;
+
+    test.each([
+        ["null", null],
+        ["a number", 42],
+        ["an array", []],
+        ["a string", "hello-layout"],
+    ])("an examples entry that is %s", (_, entry) => {
+        editManifest(MANIFEST, (manifest) => {
+            (manifest.examples as unknown[]).splice(1, 0, entry);
+        });
+        const text = JSON.stringify(entry);
+        const place = placeOf(
+            MANIFEST,
+            Array.isArray(entry) ? "[]," : `${text},`,
+        );
+        expect(problems()).toEqual([
+            `${MANIFEST}:${place}: examples[1] is ${text}: an example is an object (§5.3)`,
+        ]);
+    });
+
+    test("examples that is not an array", () => {
+        for (const examples of [null, {}, "examples"]) {
+            editManifest(MANIFEST, (manifest) => {
+                manifest.examples = examples;
+            });
+            const found = problems();
+            expect(found[0]).toBe(
+                `${MANIFEST}:${lineOf(MANIFEST, '"examples"')}: examples is ${JSON.stringify(examples)}: a manifest needs an examples array (§5.3)`,
+            );
+        }
+        editManifest(MANIFEST, (manifest) => {
+            delete manifest.examples;
+        });
+        expect(problems()[0]).toBe(
+            `${MANIFEST}: examples is missing: a manifest needs an examples array (§5.3)`,
+        );
+    });
+
+    test("a manifest that is not an object", () => {
+        writeFileSync(path(MANIFEST), "null\n");
+        expect(problems()[0]).toBe(
+            `${MANIFEST}:1: is null: a manifest needs a files map and an examples array (§5.3)`,
+        );
+    });
+
+    test("files that is not an object, or an entry of it that is not a file", () => {
+        for (const files of ["app.tsx", [], null]) {
+            editManifest(MANIFEST, (manifest) => {
+                manifest.files = files;
+            });
+            expect(problems()[0]).toBe(
+                `${MANIFEST}:${lineOf(MANIFEST, '"files"')}: files is ${JSON.stringify(files)}: a manifest needs a files map (§5.3)`,
+            );
+        }
+        cpSync(
+            join(FIXTURES, "dockable/embed/react/manifest.json"),
+            path(MANIFEST),
+        );
+        editJson<{ files: Record<string, unknown> }>(MANIFEST, (manifest) => {
+            manifest.files["broken.tsx"] = null;
+        });
+        expect(problems()).toEqual([
+            `${MANIFEST}:${lineOf(MANIFEST, '"broken.tsx"')}: files["broken.tsx"] needs lang and content`,
+        ]);
+    });
+
+    test("an example's files and block of the wrong kind", () => {
+        editJson<{ examples: Record<string, unknown>[] }>(
+            MANIFEST,
+            (manifest) => {
+                const [first] = manifest.examples;
+                if (first) first.files = { entry: "app.tsx" };
+            },
+        );
+        expect(problems()).toContainEqual(
+            expect.stringMatching(
+                /^dockable\/embed\/react\/manifest\.json:\d+: example "hello-layout": files must list the entry first$/,
+            ),
+        );
+        const UI = "ui/embed/react/manifest.json";
+        editJson<{ examples: Record<string, unknown>[] }>(UI, (manifest) => {
+            const login = manifest.examples.find(
+                (example) => example.id === "login-form",
+            );
+            if (login) login.block = null;
+        });
+        expect(problems()).toContainEqual(
+            `${UI}:${lineOf(UI, '"id": "login-form"')}: example "login-form": block null is not { "category", "item" } (§5.3)`,
+        );
+    });
+
+    test("a base manifest with examples of the wrong kind", () => {
+        editManifest(BASE_MANIFEST, (manifest) => {
+            manifest.examples = null;
+        });
+        expect(problems()).toEqual([
+            `${BASE_MANIFEST}:${lineOf(BASE_MANIFEST, '"examples"')}: examples is null: a manifest needs an examples array (§5.3)`,
+        ]);
+        cpSync(
+            join(FIXTURES, "ui/embed/react/base/manifest.json"),
+            path(BASE_MANIFEST),
+        );
+        editManifest(BASE_MANIFEST, (manifest) => {
+            (manifest.examples as unknown[]).push(null);
+        });
+        expect(problems()).toEqual([
+            `${BASE_MANIFEST}:${placeOf(BASE_MANIFEST, "null")}: examples[${
+                (
+                    JSON.parse(readFileSync(path(BASE_MANIFEST), "utf-8")) as {
+                        examples: unknown[];
+                    }
+                ).examples.length - 1
+            }] is null: an example is an object (§5.3)`,
+        ]);
+    });
+
+    test("a base manifest with files that is not an object", () => {
+        editManifest(BASE_MANIFEST, (manifest) => {
+            manifest.files = null;
+        });
+        expect(problems()).toEqual([
+            `${BASE_MANIFEST}:${lineOf(BASE_MANIFEST, '"files"')}: files is null: a manifest needs a files map (§5.3)`,
+        ]);
+    });
+});
+
 describe("registry (§7)", () => {
     test("a bare registryDependencies entry", () => {
         editJson<{ registryDependencies: string[] }>(

@@ -7,19 +7,28 @@
 //                               Fragiola UI's components (fragiola/cli docs/agent-index.md, v1)
 //   /agents/overview.md         the ecosystem for agents (content/agents/overview.md)
 //   /agents/<slug>/<path>.md    each docs page as plain Markdown
+//   /agents/<slug>/blocks.md    v1.9: the Blocks page (Featured, the categories) and one page per
+//   /agents/<slug>/blocks/<category>.md   category (its blocks and their install commands)
 //   /llms.txt                   https://llmstxt.org
 //
 // The contract is fragiola/cli's docs/agent-index.md: a field here is a field there. Pages are
 // read only by lib/contract/mdx.ts and links rewritten only by lib/contract/links.ts (rules 2).
+//
+// The Blocks pages (v1.9) have no place of their own in v1: they are `pages` entries after the
+// docs pages, `path` "blocks" and "blocks/<category>", `section` the Blocks page's title, `api`
+// false, `url` the HTML page (/<slug>/blocks/…, not under `docs`) and `markdown` theirs. A field
+// of their own would be fragiola/cli's to add.
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { baseDir, basesOf } from "./contract/bases.ts";
-import { blockHref, siteHref } from "./contract/links.ts";
+import { blockHref, blocksHref, siteHref } from "./contract/links.ts";
 import { lowerPage, readFrontmatter } from "./contract/mdx.ts";
 import type {
+    BlocksPage,
     DocsConfig,
     Manifest,
+    ManifestExample,
     ProjectInfo,
     RegistryItem,
 } from "./contract/types.ts";
@@ -327,6 +336,115 @@ function sidebarPages(
     return pages;
 }
 
+/**
+ * v1.9: the Blocks pages of a project declaring `blocks`, as index pages with their Markdown:
+ * Featured (/<slug>/blocks/, with the categories) first, then one per category, in `blocks`
+ * order, a category's blocks as that page orders them. A block is told as the first framework
+ * that has it declares it.
+ */
+export function blocksPages(
+    slug: string,
+    blocks: BlocksPage,
+    manifests: Map<string, Manifest>,
+    site: string,
+    namespace: string | undefined,
+): { page: AgentPage; content: string }[] {
+    const examples = new Map<string, ManifestExample>();
+    for (const manifest of manifests.values()) {
+        for (const example of manifest.examples) {
+            if (example.block && !examples.has(example.id)) {
+                examples.set(example.id, example);
+            }
+        }
+    }
+    // a category's blocks in the Blocks page's order (lib/projects.ts): `order`, then id
+    const ordered = [...examples.values()].sort(
+        (a, b) => a.order - b.order || a.id.localeCompare(b.id),
+    );
+    const url = (href: string) => absolute(site, href);
+    const about = (description: string | undefined) =>
+        description ? `: ${plainText(description)}` : "";
+    const markdown = (title: string, description: string, body: string[]) =>
+        `${[`# ${title}`, "", plainText(description), "", ...body].join("\n")}\n`;
+    const page = (
+        path: string,
+        title: string,
+        description: string,
+        href: string,
+    ) => ({
+        path,
+        title,
+        description: plainText(description),
+        section: blocks.title,
+        api: false,
+        url: href,
+        markdown: `/agents/${slug}/${path}.md`,
+    });
+
+    const featured = blocks.featured.flatMap((id) => {
+        const example = examples.get(id);
+        if (!example?.block) return [];
+        return [
+            `- [${example.title}](${url(blockHref(slug, example.block.category, id))})${about(example.description)}`,
+        ];
+    });
+    const out = [
+        {
+            page: page(
+                "blocks",
+                blocks.title,
+                blocks.description,
+                blocksHref(slug),
+            ),
+            content: markdown(blocks.title, blocks.description, [
+                "## Featured",
+                "",
+                ...featured,
+                "",
+                "## Categories",
+                "",
+                ...blocks.categories.map(
+                    (category) =>
+                        `- [${category.title}](${url(blocksHref(slug, category.id))})${about(category.description)}`,
+                ),
+            ]),
+        },
+    ];
+    for (const category of blocks.categories) {
+        const body: string[] = [];
+        for (const example of ordered) {
+            if (example.block?.category !== category.id) continue;
+            body.push(
+                `## ${example.title}`,
+                "",
+                ...(example.description
+                    ? [plainText(example.description), ""]
+                    : []),
+                "```bash",
+                `npx shadcn@latest add ${namespace ?? "@fragiola"}/${example.block.item}`,
+                "```",
+                "",
+                `[Preview and code](${url(blockHref(slug, category.id, example.id))})`,
+                "",
+            );
+        }
+        out.push({
+            page: page(
+                `blocks/${category.id}`,
+                category.title,
+                category.description,
+                blocksHref(slug, category.id),
+            ),
+            content: markdown(
+                category.title,
+                category.description,
+                body.slice(0, -1),
+            ),
+        });
+    }
+    return out;
+}
+
 /** The agent index and every file it points to, from the validated exports. */
 export function buildAgentFiles(
     sources: AgentSource[],
@@ -388,6 +506,28 @@ export function buildAgentFiles(
                     blocks,
                 ),
             });
+        }
+
+        // v1.9: the Blocks pages, after the docs pages (and never a component's docs page)
+        const blockPages: AgentPage[] = [];
+        if (info.blocks) {
+            for (const { page, content } of blocksPages(
+                source.slug,
+                info.blocks,
+                source.manifests,
+                site,
+                namespace,
+            )) {
+                const docs = pages.find((entry) => entry.path === page.path);
+                if (docs) {
+                    // one Markdown file, two pages: never let one overwrite the other
+                    throw new Error(
+                        `agent index: ${source.slug}'s docs page "${docs.path}" and its Blocks page ${page.url} would both be ${page.markdown}`,
+                    );
+                }
+                blockPages.push(page);
+                files.push({ path: page.markdown, content });
+            }
         }
 
         const examples = new Map<string, AgentExample>();
@@ -454,7 +594,7 @@ export function buildAgentFiles(
             ...(info.repository ? { repository: info.repository } : {}),
             keywords: info.keywords ?? [],
             docs: `/${source.slug}/docs/`,
-            pages,
+            pages: [...pages, ...blockPages],
             examples: [...examples.values()],
             components,
         });
