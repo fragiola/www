@@ -152,6 +152,7 @@ export function BlockViewer({
     const max = Math.max(rowWidth - HANDLE, MIN_PREVIEW_WIDTH);
     const shown = width === null ? max : Math.min(width, max);
     const titleId = `${block.id}-title`;
+    const previewId = `${block.id}-preview`;
     const other = Object.keys(block.variants)[0];
 
     const showCode = () => {
@@ -210,6 +211,7 @@ export function BlockViewer({
                         type="button"
                         aria-pressed={view === "code"}
                         data-testid="view-code"
+                        disabled={!variant}
                         className={cn(toolButton, "h-7 px-2 text-xs")}
                         onClick={showCode}
                     >
@@ -253,7 +255,11 @@ export function BlockViewer({
                         aria-pressed={fullscreen}
                         data-testid="fullscreen"
                         className={toolButton}
-                        onClick={toggleFullscreen}
+                        onClick={() => {
+                            // the stage is the preview's: from Code, it shows the preview
+                            if (!fullscreen) setView("preview");
+                            toggleFullscreen();
+                        }}
                     >
                         {fullscreen ? (
                             <Minimize aria-hidden className="size-4" />
@@ -295,6 +301,7 @@ export function BlockViewer({
                     className={cn("flex min-w-0", fullscreen && "h-full")}
                 >
                     <div
+                        id={previewId}
                         data-testid="preview"
                         data-width={width ?? "100%"}
                         style={
@@ -356,6 +363,7 @@ export function BlockViewer({
                         <ResizeHandle
                             width={shown}
                             max={max}
+                            controls={previewId}
                             onResize={setWidth}
                             label={`Resize the preview of ${variant?.title ?? block.id}`}
                         />

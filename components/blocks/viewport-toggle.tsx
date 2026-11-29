@@ -63,6 +63,7 @@ export function ResizeHandle({
     max,
     onResize,
     label,
+    controls,
 }: {
     /** the preview's current width in px */
     width: number;
@@ -70,6 +71,8 @@ export function ResizeHandle({
     max: number;
     onResize: (width: number | null) => void;
     label: string;
+    /** the id of the preview it resizes */
+    controls: string;
 }) {
     const drag = useRef<{ x: number; width: number } | null>(null);
     const set = (next: number) => {
@@ -117,6 +120,7 @@ export function ResizeHandle({
             tabIndex={0}
             aria-orientation="vertical"
             aria-label={label}
+            aria-controls={controls}
             aria-valuenow={Math.round(width)}
             aria-valuemin={MIN_PREVIEW_WIDTH}
             aria-valuemax={Math.round(max)}

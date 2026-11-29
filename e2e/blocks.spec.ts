@@ -173,6 +173,10 @@ test("the handle resizes the preview by dragging and by keyboard", async ({
         name: /Resize the preview of Settings panel/,
     });
     await expect(separator).toHaveAttribute("aria-orientation", "vertical");
+    await expect(separator).toHaveAttribute(
+        "aria-controls",
+        (await preview(scope).getAttribute("id")) ?? "",
+    );
     const full = await widthOf(preview(scope));
     await expect(separator).toHaveAttribute("aria-valuenow", String(full));
 
@@ -373,6 +377,17 @@ test("Fullscreen lays the preview over the page; a block's dialog is promoted at
         width: 1280,
         height: 800,
     });
+    await page.keyboard.press("Escape");
+    await expect(scope.locator("[data-fullscreen]")).toHaveCount(0);
+
+    // from Code, Fullscreen shows the preview: never an empty stage
+    await scope.getByTestId("view-code").click();
+    await scope.getByTestId("fullscreen").click();
+    await expect(scope.getByTestId("view-preview")).toHaveAttribute(
+        "aria-pressed",
+        "true",
+    );
+    await expect(scope.locator("[data-fullscreen]")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(scope.locator("[data-fullscreen]")).toHaveCount(0);
 });
