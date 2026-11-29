@@ -52,10 +52,11 @@ const chars = (text: string | null) => [...(text ?? "")].length;
 
 function kindOf(
     path: string,
-): "home" | "landing" | "docs" | "example" | "create" {
+): "home" | "landing" | "docs" | "example" | "create" | "blocks" {
     if (path === "/") return "home";
     if (/^\/[^/]+\/$/.test(path)) return "landing";
     if (/^\/[^/]+\/create\/$/.test(path)) return "create";
+    if (/^\/[^/]+\/blocks\/([^/]+\/)?$/.test(path)) return "blocks";
     return path.includes("/docs/") ? "docs" : "example";
 }
 
@@ -66,6 +67,7 @@ const EXPECTED_TYPES = {
     docs: ["TechArticle", "BreadcrumbList", "Organization"],
     example: ["BreadcrumbList", "Organization"],
     create: ["BreadcrumbList", "Organization"],
+    blocks: ["BreadcrumbList", "Organization"],
 };
 
 /** The fixtures' pages, as the sitemap must list them: every .mdx but the landing. */
@@ -96,12 +98,25 @@ test("the sitemap lists every indexable page and nothing else", {
             ...[
                 ...new Set(
                     Object.values(manifests).flatMap((manifest) =>
-                        manifest.examples.map((example) => example.id),
+                        manifest.examples
+                            // v1.9: a block is on the Blocks page, not in the gallery
+                            .filter((example) => !example.block)
+                            .map((example) => example.id),
                     ),
                 ),
             ].map((id) => `/${project.slug}/examples/${id}/`),
             // v1.6: its Create page, when it declares one
             ...(project.create ? [`/${project.slug}/create/`] : []),
+            // v1.9: its Blocks pages, Featured and each category, when it declares them
+            ...(project.blocks
+                ? [
+                      `/${project.slug}/blocks/`,
+                      ...project.blocks.categories.map(
+                          (category) =>
+                              `/${project.slug}/blocks/${category.id}/`,
+                      ),
+                  ]
+                : []),
         ]),
     ];
     expect([...paths].sort()).toEqual([...expected].sort());
@@ -166,6 +181,8 @@ const TITLES: Record<string, string> = {
     "/ui/examples/text/": "Text · Fragiola UI examples",
     "/dockable/examples/add-tabs/": "Add tabs · Dockable examples · Fragiola",
     "/ui/create/": "Create · Fragiola UI",
+    "/ui/blocks/": "Blocks · Fragiola UI",
+    "/ui/blocks/authentication/": "Authentication · Blocks · Fragiola UI",
 };
 
 test("every sitemap URL: title, description, canonical, cards, one h1, headings, JSON-LD", async ({

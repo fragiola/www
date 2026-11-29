@@ -23,6 +23,8 @@ const PAGES = [
         slug: "dockable",
         current: "Examples",
     },
+    // v1.9: the Blocks page of a project that declares it
+    { path: "ui/blocks/authentication/", slug: "ui", current: "Blocks" },
 ] as const;
 
 const header = (page: Page) => page.getByTestId("site-header");
@@ -74,11 +76,18 @@ for (const { path, slug, current } of PAGES) {
                 "href",
                 `/${project.project.slug}/examples/${project.ordered[0]?.id}/`,
             );
+            // Blocks only for a project that declares them (v1.9)
+            await expect(
+                site(page).getByRole("link", { name: "Blocks", exact: true }),
+            ).toHaveCount(project.project.blocks ? 1 : 0);
             // the current section is marked, and only it
             for (const [section, name] of [
                 ["project", project.project.title],
                 ["Docs", "Docs"],
                 ["Examples", "Examples"],
+                ...(project.project.blocks
+                    ? ([["Blocks", "Blocks"]] as const)
+                    : []),
             ] as const) {
                 const link = site(page).getByRole("link", {
                     name,
