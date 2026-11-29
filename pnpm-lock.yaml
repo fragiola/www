@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       '@fragiola/primitives-react':
-        specifier: 0.2.0
-        version: 0.2.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+        specifier: 0.3.0
+        version: 0.3.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@mdx-js/mdx':
         specifier: 3.1.1
         version: 3.1.1(supports-color@7.2.0)
@@ -367,14 +367,14 @@ packages:
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
 
-  '@fragiola/primitives-react@0.2.0':
-    resolution: {integrity: sha512-MqtxRUiMR5QKyYKqfs7Ui6PzjZ2XhiKPIJOtUmCOdnjsYuI58IOOGHpvJUebW7DTmyX445iyGzduPZyxNbpghg==}
+  '@fragiola/primitives-react@0.3.0':
+    resolution: {integrity: sha512-87VlAnpbuLEPs7b0wRwjYvOHWK3MaK262c8IkolF/NZCQWSBdi9dIvuLIWgXqMNIqMkUCKuJz3+RbfPaVsXamQ==}
     peerDependencies:
       react: ^19.0.0
       react-dom: ^19.0.0
 
-  '@fragiola/primitives@0.2.0':
-    resolution: {integrity: sha512-rWOab3SuT8IchC7z45zwltvIUW8X3hiVxlkVxffsblw3iF09U2GXevkWtoTUj1A6S7UbUBqeo/yxBkdvcQo9Tg==}
+  '@fragiola/primitives@0.3.0':
+    resolution: {integrity: sha512-rTTaiHMvnKs20Yu0L52gMOeNp9cVbcBNwYe/o2om0Si9Zgjt3drSCAvfhTIAui+87XApDpUIe+Q9QeH51YaKWQ==}
 
   '@fuma-translate/react@1.0.2':
     resolution: {integrity: sha512-uOiOtBx3nRXR8Nu1GzBf1tApgF1FErDBTHxRIAQeyQdyOoZbrNRN6H4kDCWObY4qyGeGbHydG0DHzgeUgFDMIw==}
@@ -3172,13 +3172,13 @@ snapshots:
 
   '@floating-ui/utils@0.2.12': {}
 
-  '@fragiola/primitives-react@0.2.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+  '@fragiola/primitives-react@0.3.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
     dependencies:
-      '@fragiola/primitives': 0.2.0
+      '@fragiola/primitives': 0.3.0
       react: 19.2.8
       react-dom: 19.2.8(react@19.2.8)
 
-  '@fragiola/primitives@0.2.0':
+  '@fragiola/primitives@0.3.0':
     dependencies:
       '@floating-ui/dom': 1.8.0
 
