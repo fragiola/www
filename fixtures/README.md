@@ -38,12 +38,12 @@ the gallery lists none of the three.
 
 For v1.7 dockable's landing `Hero` orders its actions examples, then the agent (`/ai`, the site's
 AI agents docs), then the docs; every landing gets the agent band (after dockable's, data-grid's,
-primitives', calendar's, gantt's and query-builder's showcase, after the others' `Hero`).
+primitives', calendar's, gantt's, query-builder's and pivot-table's showcase, after the others' `Hero`).
 ui exports a stand-in `palettes` example (React only), so the organization's landing builds its
 "One class, one palette" section; the tests cover its absence (no section) on a copy
 (`tests/featured.test.ts`).
 
-For v1.5 every library but flow, primitives, calendar, gantt and query-builder lists `adapters` (`vanilla`, `react`, `vue`, `angular`) and ui none, so
+For v1.5 every library but flow, primitives, calendar, gantt, query-builder and pivot-table lists `adapters` (`vanilla`, `react`, `vue`, `angular`) and ui none, so
 both cases are built; most fixtures embed React only, so the landing shows linked and plain adapters.
 
 For v1.4 ui's sidebar names icons (§3.1): every section has one, and the Installation page too,
@@ -87,6 +87,11 @@ landing does. Its `app.css` is calendar's without the overlay's styles.
 landing's showcase is the `project-plan` example (theme `light`), a `fill` example with no overlay,
 checked in every framework (`e2e/landing.spec.ts`), and its `Hero` links the agent (`/ai`) as the
 real landing does. Its `app.css` is query-builder's.
+`pivot-table` was written the same way when it joined, after query-builder, with three frameworks
+(`react`, `vue`, `angular`), five themes, three levels and, like the real export, no `adapters`;
+its landing's showcase is the `full-ui` example (theme `light`), a `flow` example with no overlay
+(its filter menus and selects are not modal), checked in every framework (`e2e/landing.spec.ts`),
+and its `Hero` links the agent (`/ai`) as the real landing does. Its `app.css` is query-builder's.
 
 What is **not** the real projects':
 
