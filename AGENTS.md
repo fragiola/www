@@ -112,7 +112,8 @@ Do not "fix" these.
 | command | does |
 |---|---|
 | `pnpm install` | install dependencies |
-| `pnpm sources:sync [slug…]` | `pnpm install --frozen-lockfile` then `site:export` in each project, the projects side by side (`localPath`; in CI `$FRAGIOLA_PROJECTS_DIR/<slug>`, installed with `--install`) into `.sources/<slug>`, recording each checkout's commit and changes in `.sources/.origin.json`, then the contract checks |
+| `pnpm sources:sync [--jobs <n>] [--partial] [slug…]` | `pnpm install --frozen-lockfile` then `site:export` in each project, the projects side by side, at most `--jobs` at a time (default: what the cores and the free memory hold, about 2.5 GB a project) (`localPath`; in CI `$FRAGIOLA_PROJECTS_DIR/<slug>`, installed with `--install`) into `.sources/<slug>`, recording each checkout's commit and changes in `.sources/.origin.json`, then the contract checks. `--partial` (CI's export jobs, one project each): no checks across exports, and the origin entry goes to `.sources/<slug>.origin.json` |
+| `pnpm sources:collect` | CI's build job, after every export job: merges the `.sources/<slug>.origin.json` entries into `.sources/.origin.json` (refusing a project with no export or no entry), then the contract checks across exports |
 | `pnpm sources:fixtures` | fill `.sources-fixtures/` from `fixtures/` (what the tests build from; never `.sources/`) |
 | `pnpm prepare:site [--fixtures\|--dev] [--check]` | checks, then embed apps → `public/<slug>/embed/`, code → `public/<slug>/code/`, registries → `public/r/`, the agent index → `public/agents/` + `public/llms.txt` (`lib/agents.ts`), the theme from ui's registry → `styles/fragiola/`. By default it takes only fresh project exports (fails on an empty `.sources/`, the fixtures, or an export its checkout has moved on from) |
 | `pnpm registry:copy [--check]` | copy the Fragiola UI components the site is built with (`dropdown-menu`, `navigation-menu`, `sidebar` and their registry dependencies, the theme and the palettes left to `prepare:site`) from `.sources/ui/r` to their targets (`components/ui/`, `components/atoms/`, `components/families/`, `lib/cn.ts`, `lib/base.ts`; a `registry:lib` file without a target under `lib/`, as the shadcn CLI puts it), byte for byte; `--check` fails when a copy is behind the registry |
@@ -205,7 +206,7 @@ components/mdx.tsx          the v1.1 vocabulary (unchanged in v1.2 to v1.8), plu
 components/json-ld.tsx      structured data in a page's static HTML, `<` escaped
 components/share-image.tsx  the share card drawn by next/og: the mark, a title, a line of description
 public/brand/               the mark (SVG, 512 px PNG) and the manifest's icons (pnpm brand:icons)
-scripts/                    sources-sync, sources-fixtures, prepare-site, registry-copy, brand-icons, build, dev, serve, measure
+scripts/                    sources-sync, sources-collect, sources-fixtures, prepare-site, registry-copy, brand-icons, build, dev, serve, measure
 fixtures/<slug>/            a minimal v1.9 export per project (fixtures/README.md)
 tests/                      Vitest
 e2e/                        Playwright

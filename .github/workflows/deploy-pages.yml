@@ -16,24 +16,33 @@
 #     against the site built from fixtures/ (.sources-fixtures/: it needs no project repo);
 #   - e2e (push and on demand) — the whole Playwright suite against the same fixtures site, served
 #     the way Pages serves it, in shards;
-#   - build — clones every project of projects.json at its `ref` (or the dispatched sha) into
-#     $RUNNER_TEMP/projects/<slug>, then `pnpm sources:sync --install` (in each clone, side by
-#     side: `pnpm install --frozen-lockfile` with the project's own lockfile, `pnpm site:export
-#     --base /<slug> --out .sources/<slug>`; then the contract checks), then `pnpm build` → out/
-#     (which refuses anything but those fresh exports);
-#   - deploy — publishes out/ to Pages, from main only, once every job that ran has passed.
+#   - projects — the matrix of the export jobs: every project of projects.json, with its `ref`
+#     (the dispatched sha for the dispatched project);
+#   - export (one job per project, each on its own runner) — clones the project at that ref into
+#     $RUNNER_TEMP/projects/<slug> and restores its export from the cache when that commit was
+#     exported for this contract revision; otherwise `pnpm sources:sync --install --partial
+#     <slug>` (`pnpm install --frozen-lockfile` with the project's own lockfile, `pnpm site:export
+#     --base /<slug> --out .sources/<slug>`, its origin entry in .sources/<slug>.origin.json).
+#     Uploads the export as the artifact export-<slug>. One runner per project: thirteen side by
+#     side on one 16 GB runner ran it out of memory;
+#   - build — downloads every export into .sources/, `pnpm sources:collect` (the origin entries
+#     merged, then the contract checks across exports), then `pnpm build` → out/ (which refuses
+#     anything but exports synced from those commits);
+#   - deploy — publishes out/ to Pages, from main only, once the build succeeded and every job
+#     that ran has passed.
 #
-# A dispatch or the schedule runs only build and deploy: www's own code did not change (it was
-# tested on its push), and the build checks the real exports against the contract.
+# A dispatch or the schedule runs only projects, export, build and deploy: www's own code did not
+# change (it was tested on its push), and the build checks the real exports against the contract.
 #
-# checks and e2e run in Playwright's image (mcr.microsoft.com/playwright, --user 1001), whose tag
+# checks and e2e run in Playwright's image (mcr.microsoft.com/playwright, --user 1001 --ipc=host), whose tag
 # is the exact @playwright/test of package.json (tests/ci-workflow.test.ts): it ships Chromium and
-# its system packages, so no job installs a browser. build and deploy run on the runner.
+# its system packages, so no job installs a browser. The other jobs run on the runner.
 #
-# Caches: www's pnpm store (setup-node) for the test jobs, one store for www and the projects in
-# the build (keyed on every lockfile), and Next's .next/cache, one for the fixtures site and one
-# for the real one. None of them
-# decides what is published: installs stay --frozen-lockfile and prepare:site always checks.
+# Caches: www's pnpm store (setup-node) for the test jobs and the build, one store per project
+# for its export job (keyed on www's and the project's lockfiles), each project's export (keyed
+# on its commit and the contract revision), and Next's .next/cache, one for the fixtures site and
+# one for the real one. None of them decides what is published: installs stay --frozen-lockfile,
+# and sources:collect and prepare:site always check.
 #
 # One-time setup: README.md, "Deploying".
 
@@ -68,10 +77,12 @@ jobs:
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     # Playwright's image ships its browsers and their system packages; the tag is the exact
-    # @playwright/test of package.json (tests/ci-workflow.test.ts)
+    # @playwright/test of package.json (tests/ci-workflow.test.ts). --ipc=host, as Playwright's
+    # Docker docs ask: Docker's 64 MB /dev/shm runs Chromium out of memory (the landing's WebGL
+    # scene renders in software), and its page crashes ("session closed")
     container:
       image: mcr.microsoft.com/playwright:v1.63.0-noble
-      options: --user 1001
+      options: --user 1001 --ipc=host
     timeout-minutes: 15
     env:
       # the whole job works on the fixtures: typecheck (fumadocs-mdx) reads them too
@@ -123,10 +134,12 @@ jobs:
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     # Playwright's image ships its browsers and their system packages; the tag is the exact
-    # @playwright/test of package.json (tests/ci-workflow.test.ts)
+    # @playwright/test of package.json (tests/ci-workflow.test.ts). --ipc=host, as Playwright's
+    # Docker docs ask: Docker's 64 MB /dev/shm runs Chromium out of memory (the landing's WebGL
+    # scene renders in software), and its page crashes ("session closed")
     container:
       image: mcr.microsoft.com/playwright:v1.63.0-noble
-      options: --user 1001
+      options: --user 1001 --ipc=host
     timeout-minutes: 15
     strategy:
       matrix:
@@ -160,56 +173,107 @@ jobs:
           path: playwright-report
           retention-days: 7
 
-  build:
+  # The projects to export, from projects.json, each with the ref to build: the dispatched commit
+  # for the dispatched project, its `ref` otherwise.
+  projects:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.list.outputs.matrix }}
     env:
       DISPATCHED_SLUG: ${{ github.event.client_payload.slug }}
       # dockable sends { slug, sha }, ui { slug, ref }: the contract does not fix the payload yet
       DISPATCHED_SHA: ${{ github.event.client_payload.sha || github.event.client_payload.ref }}
     steps:
       - uses: actions/checkout@v4
-
-      - uses: pnpm/action-setup@v4
-
-      # No `cache: pnpm` here: the store is cached below, keyed on the projects' lockfiles too.
-      - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          sparse-checkout: projects.json
+          sparse-checkout-cone-mode: false
+
+      - id: list
+        run: |
+          node -e '
+            const { DISPATCHED_SLUG: slug, DISPATCHED_SHA: sha } = process.env;
+            const projects = require("./projects.json").map((p) => ({
+              slug: p.slug,
+              repo: p.repo,
+              ref: p.slug === slug && sha ? sha : p.ref,
+            }));
+            console.log(`matrix=${JSON.stringify(projects)}`);
+          ' >> "$GITHUB_OUTPUT"
+
+  # One project per runner. Thirteen installs and exports side by side on one 4-CPU, 16 GB runner
+  # ran it out of memory (the kernel kills them; the job then hangs until its timeout): alone, an
+  # export takes under a minute and about 2.5 GB. The export is cached by the project's commit and
+  # the contract revision, so a dispatch rebuilds its project and restores the others.
+  export:
+    needs: projects
+    name: export (${{ matrix.slug }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      # every project's result, not just the first failure's
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.projects.outputs.matrix) }}
+    env:
+      SLUG: ${{ matrix.slug }}
+      REPO: ${{ matrix.repo }}
+      REF: ${{ matrix.ref }}
+    steps:
+      - uses: actions/checkout@v4
 
       # (the runner context is not available in a job's env)
       - run: echo "FRAGIOLA_PROJECTS_DIR=$RUNNER_TEMP/projects" >> "$GITHUB_ENV"
 
-      - name: Clone the projects
+      - name: Clone the project
+        id: clone
         run: |
-          node -e '
-            for (const p of require("./projects.json"))
-              console.log([p.slug, p.repo, p.ref].join(" "));
-          ' | while read -r slug repo ref; do
-            if [ "$slug" = "$DISPATCHED_SLUG" ] && [ -n "$DISPATCHED_SHA" ]; then
-              ref="$DISPATCHED_SHA"
-            fi
-            dir="$FRAGIOLA_PROJECTS_DIR/$slug"
-            git init -q "$dir"
-            git -C "$dir" fetch -q --depth 1 "$repo" "$ref"
-            git -C "$dir" checkout -q FETCH_HEAD
-            echo "$slug: $repo@$ref → $(git -C "$dir" rev-parse --short HEAD)" | tee -a "$GITHUB_STEP_SUMMARY"
-          done
+          dir="$FRAGIOLA_PROJECTS_DIR/$SLUG"
+          git init -q "$dir"
+          git -C "$dir" fetch -q --depth 1 "$REPO" "$REF"
+          git -C "$dir" checkout -q FETCH_HEAD
+          echo "commit=$(git -C "$dir" rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          # read with sed: on a cache hit no step sets up Node (tests/ci-workflow.test.ts)
+          echo "contract=$(sed -n 's/^export const CONTRACT_REVISION = "\(.*\)";$/\1/p' lib/contract/types.ts)" >> "$GITHUB_OUTPUT"
+          echo "$SLUG: $REPO@$REF → $(git -C "$dir" rev-parse --short HEAD)" | tee -a "$GITHUB_STEP_SUMMARY"
 
-      # One store for www and every project (sources:sync keeps PNPM_HOME for them), with pnpm's
+      # The export of this commit, for this revision of the contract: what site:export writes
+      # depends on nothing else (it reads the pinned contract, never www's code). A hit skips the
+      # install and the export; the build job still checks every export against the contract.
+      - id: export-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            .sources/${{ matrix.slug }}
+            .sources/${{ matrix.slug }}.origin.json
+          key: site-export-${{ matrix.slug }}-${{ steps.clone.outputs.commit }}-contract-${{ steps.clone.outputs.contract }}
+
+      - if: steps.export-cache.outputs.cache-hit != 'true'
+        uses: pnpm/action-setup@v4
+
+      # No `cache: pnpm` here: the store is cached below, keyed on the project's lockfile too.
+      - if: steps.export-cache.outputs.cache-hit != 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      # One store for www and this project (sources:sync keeps PNPM_HOME for it), with pnpm's
       # metadata cache (it remembers the lockfiles it has verified against the supply-chain
-      # policies), keyed on all the lockfiles (hashFiles cannot read $RUNNER_TEMP, hence the
-      # step). A lockfile change restores the closest store of the month and adds to it; a new
+      # policies), keyed on both lockfiles (hashFiles cannot read $RUNNER_TEMP, hence the step). A
+      # lockfile change restores the project's closest store of the month and adds to it; a new
       # month starts from an empty one, so the store never keeps what no lockfile uses for long.
-      - name: Key the pnpm store on every lockfile
+      - name: Key the pnpm store on the lockfiles
+        if: steps.export-cache.outputs.cache-hit != 'true'
         id: store
         run: |
-          month="pnpm-store-${{ runner.os }}-$(date -u +%Y-%m)-"
+          month="pnpm-store-${{ runner.os }}-$(date -u +%Y-%m)-$SLUG-"
           echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
           echo "month=$month" >> "$GITHUB_OUTPUT"
-          echo "key=$month$(cat pnpm-lock.yaml "$FRAGIOLA_PROJECTS_DIR"/*/pnpm-lock.yaml | sha256sum | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+          echo "key=$month$(cat pnpm-lock.yaml "$FRAGIOLA_PROJECTS_DIR/$SLUG/pnpm-lock.yaml" | sha256sum | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
 
-      - id: store-restore
+      - if: steps.export-cache.outputs.cache-hit != 'true'
+        id: store-restore
         uses: actions/cache/restore@v6
         with:
           path: |
@@ -218,18 +282,67 @@ jobs:
           key: ${{ steps.store.outputs.key }}
           restore-keys: ${{ steps.store.outputs.month }}
 
-      - run: pnpm install --frozen-lockfile
+      - if: steps.export-cache.outputs.cache-hit != 'true'
+        run: pnpm install --frozen-lockfile
 
-      - run: pnpm sources:sync --install
+      # this project only, without the checks across exports (the build job runs them on all)
+      - if: steps.export-cache.outputs.cache-hit != 'true'
+        run: pnpm sources:sync --install --partial "$SLUG"
 
       # saved only when a lockfile changed (or the month did)
-      - if: steps.store-restore.outputs.cache-hit != 'true'
+      - if: steps.export-cache.outputs.cache-hit != 'true' && steps.store-restore.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
         with:
           path: |
             ${{ steps.store.outputs.path }}
             ~/.cache/pnpm
           key: ${{ steps.store.outputs.key }}
+
+      - if: steps.export-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            .sources/${{ matrix.slug }}
+            .sources/${{ matrix.slug }}.origin.json
+          key: ${{ steps.export-cache.outputs.cache-primary-key }}
+
+      # .sources/ is a hidden folder: without include-hidden-files nothing would be uploaded (the
+      # exports are what the site publishes, nothing secret)
+      - uses: actions/upload-artifact@v7
+        with:
+          name: export-${{ matrix.slug }}
+          path: |
+            .sources/${{ matrix.slug }}
+            .sources/${{ matrix.slug }}.origin.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+
+  build:
+    needs: export
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # every export job's upload, side by side in .sources/<slug> (+ <slug>.origin.json)
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: export-*
+          merge-multiple: true
+          path: .sources
+
+      # the origin entries merged into .sources/.origin.json, then the checks across exports
+      - run: pnpm sources:collect
 
       - uses: actions/cache@v6
         with:
@@ -241,19 +354,20 @@ jobs:
 
       - run: pnpm build
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: out
 
   deploy:
     needs: [checks, e2e, build]
-    # after checks and e2e passed, or were skipped (a dispatch or the schedule); never after one
-    # failed, and only from main
-    if: ${{ !cancelled() && !failure() && github.ref == 'refs/heads/main' }}
+    # after checks and e2e passed, or were skipped (a dispatch or the schedule), and after the build
+    # succeeded: never after a job failed, was cancelled or timed out (a timed-out build is not a
+    # cancelled run, and left no Pages artifact to deploy), and only from main
+    if: ${{ !cancelled() && !failure() && needs.build.result == 'success' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

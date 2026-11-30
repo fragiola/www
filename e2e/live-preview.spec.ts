@@ -83,19 +83,20 @@ test("no example iframe in the static HTML: the frame comes after hydration", as
     expect(html).not.toMatch(/<iframe/);
 });
 
-test("switching slides replaces the one iframe, at the same height, each derived from its landing", async ({
-    page,
-}) => {
-    // about 3s a slide, one per project: thirteen pass the default 30s
-    test.setTimeout(90_000);
-    const live = await openCarousel(page);
-    const tabs = live.getByRole("tab");
-    const stage = live.getByTestId("live-stage");
-    await expectReady(live);
-    const height = (await stage.boundingBox())?.height;
-    expect(height).toBeGreaterThan(0);
+// One test per slide (Epic #118): walking all thirteen in one test took over 90s on CI, its
+// embeds loading one after the other, and failed at its timeout. Each test switches from the first
+// slide to its own, so every slide is checked replacing the one iframe, in parallel.
+for (const [index, [slug, id]] of SLIDES.entries()) {
+    test(`switching to ${slug} replaces the one iframe, at the same height, derived from its landing`, async ({
+        page,
+    }) => {
+        const live = await openCarousel(page);
+        const tabs = live.getByRole("tab");
+        const stage = live.getByTestId("live-stage");
+        await expectReady(live);
+        const height = (await stage.boundingBox())?.height;
+        expect(height).toBeGreaterThan(0);
 
-    for (const [index, [slug, id]] of SLIDES.entries()) {
         await tabs.nth(index).click();
         await expect(tabs.nth(index)).toHaveAttribute("aria-selected", "true");
         const slide = live.getByRole("tabpanel");
@@ -122,8 +123,8 @@ test("switching slides replaces the one iframe, at the same height, each derived
         const caption = await slide.getByTestId("live-caption").boundingBox();
         const top = (await stage.boundingBox())?.y ?? 0;
         expect(caption && caption.y + caption.height <= top).toBe(true);
-    }
-});
+    });
+}
 
 test("wider than the prose column; the chips wrap on a phone, no sideways scroll", async ({
     page,
