@@ -26,6 +26,17 @@ describe("the deploy workflow", () => {
         expect(new Set(images)).toEqual(new Set([version]));
     });
 
+    test("gives Chromium the host's shared memory in Playwright's containers", () => {
+        // Docker's 64 MB /dev/shm crashes Chromium's pages (Epic #118)
+        const options = [
+            ...read(WORKFLOW).matchAll(/^\s+options: (.+)$/gm),
+        ].map((match) => match[1]);
+        expect(options).toEqual([
+            "--user 1001 --ipc=host",
+            "--user 1001 --ipc=host",
+        ]);
+    });
+
     test("installs no browser", () => {
         expect(read(WORKFLOW)).not.toContain("playwright install");
     });

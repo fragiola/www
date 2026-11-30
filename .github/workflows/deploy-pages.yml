@@ -34,7 +34,7 @@
 # A dispatch or the schedule runs only projects, export, build and deploy: www's own code did not
 # change (it was tested on its push), and the build checks the real exports against the contract.
 #
-# checks and e2e run in Playwright's image (mcr.microsoft.com/playwright, --user 1001), whose tag
+# checks and e2e run in Playwright's image (mcr.microsoft.com/playwright, --user 1001 --ipc=host), whose tag
 # is the exact @playwright/test of package.json (tests/ci-workflow.test.ts): it ships Chromium and
 # its system packages, so no job installs a browser. The other jobs run on the runner.
 #
@@ -77,10 +77,12 @@ jobs:
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     # Playwright's image ships its browsers and their system packages; the tag is the exact
-    # @playwright/test of package.json (tests/ci-workflow.test.ts)
+    # @playwright/test of package.json (tests/ci-workflow.test.ts). --ipc=host, as Playwright's
+    # Docker docs ask: Docker's 64 MB /dev/shm runs Chromium out of memory (the landing's WebGL
+    # scene renders in software), and its page crashes ("session closed")
     container:
       image: mcr.microsoft.com/playwright:v1.63.0-noble
-      options: --user 1001
+      options: --user 1001 --ipc=host
     timeout-minutes: 15
     env:
       # the whole job works on the fixtures: typecheck (fumadocs-mdx) reads them too
@@ -132,10 +134,12 @@ jobs:
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     # Playwright's image ships its browsers and their system packages; the tag is the exact
-    # @playwright/test of package.json (tests/ci-workflow.test.ts)
+    # @playwright/test of package.json (tests/ci-workflow.test.ts). --ipc=host, as Playwright's
+    # Docker docs ask: Docker's 64 MB /dev/shm runs Chromium out of memory (the landing's WebGL
+    # scene renders in software), and its page crashes ("session closed")
     container:
       image: mcr.microsoft.com/playwright:v1.63.0-noble
-      options: --user 1001
+      options: --user 1001 --ipc=host
     timeout-minutes: 15
     strategy:
       matrix:
