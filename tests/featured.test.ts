@@ -71,6 +71,7 @@ describe("the carousel's slides, from the fixtures", () => {
             ["calendar", "team-planner"],
             ["gantt", "project-plan"],
             ["query-builder", "nested-groups"],
+            ["pivot-table", "full-ui"],
         ]);
         const dockable = slides[1];
         expect(dockable?.theme).toBe("terminal");
