@@ -1,0 +1,10 @@
+{
+    "contract": 1,
+    "slug": "pivot-table",
+    "title": "Pivot Table",
+    "description": "A headless, accessible pivot table for React, Vue and Angular: row and column groups with subtotals, aggregators, filters, orders, heatmaps and keyboard.",
+    "frameworks": ["react", "vue", "angular"],
+    "defaultFramework": "react",
+    "repository": "https://github.com/fragiola/pivot-table",
+    "keywords": ["pivot table", "headless ui", "data analysis"]
+}

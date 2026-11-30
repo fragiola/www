@@ -22,6 +22,7 @@ const SLIDES: [string, string][] = [
     ["calendar", "team-planner"],
     ["gantt", "project-plan"],
     ["query-builder", "nested-groups"],
+    ["pivot-table", "full-ui"],
 ];
 
 const carousel = (page: Page) => page.getByTestId("live-preview");
@@ -67,7 +68,7 @@ test("right after the hero: a tab per project, in projects.json order, the first
     const slide = live.getByRole("tabpanel");
     await expect(slide).toHaveCount(1);
     await expect(slide).toHaveAttribute("aria-roledescription", "slide");
-    await expect(slide).toHaveAttribute("aria-label", /^1 of 12: Fragiola UI$/);
+    await expect(slide).toHaveAttribute("aria-label", /^1 of 13: Fragiola UI$/);
     const frame = await expectReady(slide);
     await expect(frame).toHaveAttribute("data-example-id", "clickable");
     await expect(frames(page)).toHaveCount(1);
@@ -85,7 +86,7 @@ test("no example iframe in the static HTML: the frame comes after hydration", as
 test("switching slides replaces the one iframe, at the same height, each derived from its landing", async ({
     page,
 }) => {
-    // about 3s a slide, one per project: twelve pass the default 30s
+    // about 3s a slide, one per project: thirteen pass the default 30s
     test.setTimeout(90_000);
     const live = await openCarousel(page);
     const tabs = live.getByRole("tab");

@@ -1,0 +1,65 @@
+{
+    "files": {
+        "basic/index.tsx": {
+            "lang": "tsx",
+            "content": "\"use client\";\n\nimport { PivotTable } from \"@fragiola/pivot-table-react\";\n\n// Basic: a placeholder source of the www fixture.\nexport default function Example() {\n    return <PivotTable.Table />;\n}\n"
+        },
+        "full-ui/index.tsx": {
+            "lang": "tsx",
+            "content": "\"use client\";\n\nimport { PivotTable } from \"@fragiola/pivot-table-react\";\n\n// Full UI: a placeholder source of the www fixture.\nexport default function Example() {\n    return <PivotTable.FieldList />;\n}\n"
+        },
+        "export/index.tsx": {
+            "lang": "tsx",
+            "content": "\"use client\";\n\nimport { PivotTable } from \"@fragiola/pivot-table-react\";\n\n// Export: a placeholder source of the www fixture.\nexport default function Example() {\n    return <PivotTable.Root />;\n}\n"
+        }
+    },
+    "examples": [
+        {
+            "id": "basic",
+            "title": "Basic",
+            "description": "Sales grouped by region and country down, by year across, with subtotals and totals: you assemble the table's parts and format every number yourself.",
+            "level": "basics",
+            "order": 1,
+            "features": ["PivotTable.Root", "Table", "Rows", "Cell"],
+            "docs": "/docs/getting-started/first-pivot-table",
+            "layout": "flow",
+            "height": 460,
+            "files": ["basic/index.tsx"],
+            "registry": [],
+            "packages": ["@fragiola/pivot-table-react"]
+        },
+        {
+            "id": "full-ui",
+            "title": "Full UI",
+            "description": "The field list with drag and drop between the areas, a filter menu per field, an aggregator per value, an order per axis and a live region: every control yours.",
+            "level": "interaction",
+            "order": 1,
+            "features": [
+                "dragAndDrop",
+                "useFieldFilter",
+                "useValueControls",
+                "useOrderControl"
+            ],
+            "docs": "/docs/getting-started/introduction",
+            "layout": "flow",
+            "height": 520,
+            "files": ["full-ui/index.tsx"],
+            "registry": [],
+            "packages": ["@fragiola/pivot-table-react"]
+        },
+        {
+            "id": "export",
+            "title": "Export",
+            "description": "The table as CSV or TSV, laid out as it shows: download it, copy it for a spreadsheet, or read it below.",
+            "level": "data",
+            "order": 1,
+            "features": ["toCsv", "toTsv", "guardFormulas"],
+            "docs": "/docs/getting-started/first-pivot-table",
+            "layout": "flow",
+            "height": 560,
+            "files": ["export/index.tsx"],
+            "registry": [],
+            "packages": ["@fragiola/pivot-table-react"]
+        }
+    ]
+}
