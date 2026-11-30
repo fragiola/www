@@ -82,5 +82,12 @@
         "ref": "main",
         "localPath": "../query-builder",
         "devUrl": "http://localhost:5198"
+    },
+    {
+        "slug": "pivot-table",
+        "repo": "https://github.com/fragiola/pivot-table.git",
+        "ref": "main",
+        "localPath": "../pivot-table",
+        "devUrl": "http://localhost:5199"
     }
 ]
