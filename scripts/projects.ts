@@ -27,6 +27,15 @@ export const SOURCES = process.env.FRAGIOLA_SOURCES
 /** Written in a sources folder by the command that filled it (`Origin`). */
 export const ORIGIN_FILE = ".origin.json";
 
+/**
+ * One project's origin entry, written next to its export by `sources:sync --partial` (CI's export
+ * jobs) and merged into ORIGIN_FILE by `sources:collect`. Not hidden: artifact uploads skip
+ * hidden files.
+ */
+export function partialOriginFile(sources: string, slug: string): string {
+    return join(sources, `${slug}.origin.json`);
+}
+
 /** What a sources folder was filled from, and, for the projects, the checkouts' state then. */
 export interface Origin {
     origin: "projects" | "fixtures";

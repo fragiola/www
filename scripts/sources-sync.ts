@@ -1,4 +1,4 @@
-// `pnpm sources:sync [--install] [slug…]`
+// `pnpm sources:sync [--install] [--jobs <n>] [--partial] [slug…]`
 //
 // Runs `pnpm site:export --base /<slug> --out .sources/<slug>` inside every project of
 // projects.json, then checks the exports against the site export contract v1 (CONTRACT.md §8).
@@ -13,13 +13,21 @@
 // (after a pull or a merge its node_modules may be missing or behind its lockfile), and with
 // `--install` for `$FRAGIOLA_PROJECTS_DIR` (CI passes it).
 //
-// The projects run concurrently, each one's output printed as a block when it is done.
+// The projects run side by side, at most `--jobs` at a time (by default as many as the machine's
+// cores and memory hold: an install and an export peak at about 2.5 GB, and thirteen at once ran
+// a 16 GB CI runner out of memory), each one's output printed as a block when it is done.
+//
+// `--partial` (CI's export jobs, one project each): export the given projects only, without the
+// checks across exports (the others are not there), and write each one's origin entry next to its
+// export, as .sources/<slug>.origin.json, instead of .sources/.origin.json. `pnpm sources:collect`
+// merges those entries once every export is in .sources/, then runs the checks.
 //
 // .sources/.origin.json records, per project, the checkout's commit and uncommitted changes as
 // they were exported: `pnpm build` refuses an export its checkout has moved away from.
 
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { availableParallelism, freemem } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { CONTRACT_REVISION, type ProjectEntry } from "../lib/contract/types.ts";
@@ -31,6 +39,7 @@ import {
     label,
     type Origin,
     PROJECT_SOURCES,
+    partialOriginFile,
     readOrigin,
     readProjects,
     writeOrigin,
@@ -38,8 +47,36 @@ import {
 
 const { values, positionals } = parseArgs({
     allowPositionals: true,
-    options: { install: { type: "boolean", default: false } },
+    options: {
+        install: { type: "boolean", default: false },
+        jobs: { type: "string" },
+        partial: { type: "boolean", default: false },
+    },
 });
+
+/** What one project's install and export can take at its peak, measured on CI's runner. */
+const PEAK_BYTES = 2.5 * 1024 ** 3;
+
+function jobsOf(value: string | undefined): number {
+    if (value === undefined) {
+        return Math.max(
+            1,
+            Math.min(
+                availableParallelism(),
+                Math.floor(freemem() / PEAK_BYTES),
+            ),
+        );
+    }
+    const jobs = Number(value);
+    if (!Number.isInteger(jobs) || jobs < 1) {
+        console.error(
+            `sources:sync — --jobs takes a whole number ≥ 1, not ${value}`,
+        );
+        process.exit(1);
+    }
+    return jobs;
+}
+const jobs = jobsOf(values.jobs);
 
 // always the projects' folder: FRAGIOLA_SOURCES is for building from elsewhere, never a sync
 const SOURCES = PROJECT_SOURCES;
@@ -143,21 +180,59 @@ async function sync(project: ProjectEntry): Promise<boolean> {
         delete origin.projects[project.slug];
         return false;
     }
-    origin.projects[project.slug] = {
+    const synced = {
         dir,
         syncedAt: new Date().toISOString(),
         ...checkoutState(dir),
     };
+    origin.projects[project.slug] = synced;
+    if (values.partial) {
+        writeFileSync(
+            partialOriginFile(SOURCES, project.slug),
+            `${JSON.stringify(synced, null, 4)}\n`,
+        );
+    }
     const seconds = ((performance.now() - started) / 1000).toFixed(1);
     console.log(`✓ ${project.slug} → ${label(out)} in ${seconds}s`);
     return true;
 }
 
+/** Runs `task` on every item, at most `limit` at a time, the results in the items' order. */
+async function pool<T, R>(
+    items: T[],
+    limit: number,
+    task: (item: T) => Promise<R>,
+): Promise<R[]> {
+    const results: R[] = new Array(items.length);
+    let next = 0;
+    const worker = async () => {
+        while (next < items.length) {
+            const index = next++;
+            results[index] = await task(items[index] as T);
+        }
+    };
+    await Promise.all(
+        Array.from({ length: Math.min(limit, items.length) }, worker),
+    );
+    return results;
+}
+
 // The projects run side by side: each writes only to its own checkout and .sources/<slug>, and
 // pnpm's store is safe for concurrent installs. The origin is written once, after all of them.
-const failed = (await Promise.all(projects.map(sync))).includes(false);
-writeOrigin(SOURCES, origin);
+if (projects.length > 1) {
+    console.log(
+        `sources:sync — ${projects.length} projects, ${jobs} at a time`,
+    );
+}
+const failed = (await pool(projects, jobs, sync)).includes(false);
+if (!values.partial) writeOrigin(SOURCES, origin);
 if (failed) process.exit(1);
+if (values.partial) {
+    console.log(
+        `\nsources:sync — ${projects.map((p) => p.slug).join(", ")} exported (--partial: \`pnpm sources:collect\` checks them with the others)`,
+    );
+    process.exit(0);
+}
 
 // Every export, also the ones not synced now: the checks are across exports.
 const reads = validateAll(
