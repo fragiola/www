@@ -52,11 +52,13 @@ refuses it when a project's checkout has changed since.
 
 ## Deploying
 
-`.github/workflows/deploy-pages.yml` tests (against the fixtures), clones every project at its
-`ref`, runs their exports, builds and publishes. It runs on a push to `main`, daily at 05:17 UTC,
-on demand, and when a project's CI dispatches `project-updated`. The tests (Biome, TypeScript,
-Vitest, the browser suite in shards) and the build run side by side, and the deploy waits for all
-of them; a dispatch or the schedule only builds and deploys (www's own code did not change). Only
+`.github/workflows/deploy-pages.yml` tests (against the fixtures), exports every project at its
+`ref` (one job per project, each on its own runner, restored from the cache when that commit was
+already exported), collects the exports, builds and publishes. It runs on a push to `main`, daily
+at 05:17 UTC, on demand, and when a project's CI dispatches `project-updated` (then only that
+project is exported again). The tests (Biome, TypeScript, Vitest, the browser suite in shards) and
+the exports run side by side, and the deploy waits for all of them and a successful build; a
+dispatch or the schedule only exports, builds and deploys (www's own code did not change). Only
 `main` deploys: a run on another branch tests and builds. None of it is set up yet; in
 order:
 
