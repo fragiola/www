@@ -9,7 +9,7 @@ minimumReleaseAge: 10080
 # the site is built with run on Fragiola Primitives (ui's default base, Epic #89). Exact versions,
 # so the guard still covers anything else.
 minimumReleaseAgeExclude:
-  - '@fragiola/primitives-react@0.3.0'
-  - '@fragiola/primitives@0.3.0'
+  - '@fragiola/primitives-react@0.3.1'
+  - '@fragiola/primitives@0.3.1'
 
 verifyDepsBeforeRun: false

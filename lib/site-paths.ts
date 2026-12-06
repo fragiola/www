@@ -15,7 +15,6 @@ export const AI_SPACE = {
 /** The docs spaces www writes itself, in content/<slug>/. */
 export const DOCS_SPACES = [AI_SPACE] as const;
 
-export const AI_DOCS_PATH = "/ai/docs/";
 /** The MCP server's docs: its setup page. */
 export const MCP_PATH = "/ai/docs/mcp/";
 /** The agent skills' docs. */

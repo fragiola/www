@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       '@fragiola/primitives-react':
-        specifier: 0.3.0
-        version: 0.3.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+        specifier: 0.3.1
+        version: 0.3.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@mdx-js/mdx':
         specifier: 3.1.1
         version: 3.1.1(supports-color@7.2.0)
@@ -84,9 +84,6 @@ importers:
       '@types/estree':
         specifier: 1.0.9
         version: 1.0.9
-      '@types/hast':
-        specifier: 3.0.5
-        version: 3.0.5
       '@types/mdast':
         specifier: 4.0.4
         version: 4.0.4
@@ -367,14 +364,14 @@ packages:
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
 
-  '@fragiola/primitives-react@0.3.0':
-    resolution: {integrity: sha512-87VlAnpbuLEPs7b0wRwjYvOHWK3MaK262c8IkolF/NZCQWSBdi9dIvuLIWgXqMNIqMkUCKuJz3+RbfPaVsXamQ==}
+  '@fragiola/primitives-react@0.3.1':
+    resolution: {integrity: sha512-8NwnC45EOVAW8+DPl8jg6bCWj8hZbsvrIkARQwaFBeSLVHdv3So8AG7FdEWqyA7y8+pQ99lWJSWmlJhSt5zviw==}
     peerDependencies:
       react: ^19.0.0
       react-dom: ^19.0.0
 
-  '@fragiola/primitives@0.3.0':
-    resolution: {integrity: sha512-rTTaiHMvnKs20Yu0L52gMOeNp9cVbcBNwYe/o2om0Si9Zgjt3drSCAvfhTIAui+87XApDpUIe+Q9QeH51YaKWQ==}
+  '@fragiola/primitives@0.3.1':
+    resolution: {integrity: sha512-KWQONPhITb1xKvo8Iw8XN4To1Pew0tFyuW1aaF/motMHV24CtVAeSwc+2mL2DnaV2RXoauUfHnl24nfEI2DDdw==}
 
   '@fuma-translate/react@1.0.2':
     resolution: {integrity: sha512-uOiOtBx3nRXR8Nu1GzBf1tApgF1FErDBTHxRIAQeyQdyOoZbrNRN6H4kDCWObY4qyGeGbHydG0DHzgeUgFDMIw==}
@@ -3172,13 +3169,13 @@ snapshots:
 
   '@floating-ui/utils@0.2.12': {}
 
-  '@fragiola/primitives-react@0.3.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+  '@fragiola/primitives-react@0.3.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
     dependencies:
-      '@fragiola/primitives': 0.3.0
+      '@fragiola/primitives': 0.3.1
       react: 19.2.8
       react-dom: 19.2.8(react@19.2.8)
 
-  '@fragiola/primitives@0.3.0':
+  '@fragiola/primitives@0.3.1':
     dependencies:
       '@floating-ui/dom': 1.8.0
 

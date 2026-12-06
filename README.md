@@ -5,7 +5,7 @@ Each project lives in its own repo and exposes a **site export**; this repo chec
 against the contract and assembles them into one static Next.js + Fumadocs site, published on
 GitHub Pages.
 
-- **The contract** a project implements: [`CONTRACT.md`](CONTRACT.md) (v1.6).
+- **The contract** a project implements: [`CONTRACT.md`](CONTRACT.md) (v1.9).
 - **How this repo works**, its rules and commands: [`AGENTS.md`](AGENTS.md).
 
 ## For AI agents
@@ -59,8 +59,8 @@ at 05:17 UTC, on demand, and when a project's CI dispatches `project-updated` (t
 project is exported again). The tests (Biome, TypeScript, Vitest, the browser suite in shards) and
 the exports run side by side, and the deploy waits for all of them and a successful build; a
 dispatch or the schedule only exports, builds and deploys (www's own code did not change). Only
-`main` deploys: a run on another branch tests and builds. None of it is set up yet; in
-order:
+`main` deploys: a run on another branch tests and builds. It is set up for fragiola.com; the
+one-time setup, for the record and for a new project's repo (step 4), in order:
 
 1. **The repository.** Create `fragiola/www` on GitHub (public, like the projects: the workflow
    clones them without a token), add it as `origin` here and push `main`.
@@ -79,18 +79,18 @@ order:
    The site is served from the domain root: every export is built for `/<slug>`, so it cannot be
    served from `fragiola.github.io/www`.
 4. **The dispatch token.** The projects' CI sends `repository_dispatch` `project-updated` after
-   a push to `main` once a `WWW_DISPATCH_TOKEN` secret exists (dockable's `main` does; ui's does
-   on `feat/site-export-v1`, not merged yet). Create a **fine-grained personal access token** (or a
+   a push to `main` once a `WWW_DISPATCH_TOKEN` secret exists (every project of `projects.json`
+   does). Create a **fine-grained personal access token** (or a
    GitHub App token) with:
    - resource owner: `fragiola`; repository access: only `fragiola/www`;
    - repository permissions: **Contents: Read and write** (what `POST /repos/{owner}/{repo}/dispatches`
      requires), Metadata: Read.
 
    Store it as the **`WWW_DISPATCH_TOKEN`** Actions secret in each project repo (or once as an
-   organization secret shared with `ui` and `dockable`). Set an expiry and a reminder to rotate it.
+   organization secret shared with the projects). Set an expiry and a reminder to rotate it.
 5. **The refs.** `projects.json` builds `main` of every project. A project's `main` must export
-   contract v1.3 (`project.json` → `"contract": 1`, and the v1.3 rules of `CONTRACT.md`), or the
-   build fails on it.
+   the contract this repo implements (`project.json` → `"contract": 1`, and the rules of
+   `CONTRACT.md`, v1.9 today), or the build fails on it.
 6. **Search engines** (manual, once the domain is live). In
    [Google Search Console](https://search.google.com/search-console), add `https://fragiola.com`
    as a property, verify it (a DNS TXT record on the domain), then submit

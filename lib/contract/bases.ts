@@ -6,9 +6,18 @@ import type { BaseInfo, ProjectInfo } from "./types.ts";
 // `embed/<framework>/<name>/`). An export without `bases` has one implicit default base.
 // Node-free: the site's client code reads it too.
 
+/** The bases as declared: none when the project declares none, or something that is no list
+ * (the checks report that one, §2; nothing else may crash on it). */
+function declared(project: Pick<ProjectInfo, "bases">): BaseInfo[] {
+    const bases: unknown = project.bases;
+    return Array.isArray(bases)
+        ? bases.filter((base) => typeof base === "object" && base !== null)
+        : [];
+}
+
 /** A project's bases, the default first; none when it declares none. */
 export function basesOf(project: Pick<ProjectInfo, "bases">): BaseInfo[] {
-    const bases = project.bases ?? [];
+    const bases = declared(project);
     return [
         ...bases.filter((base) => base.default),
         ...bases.filter((base) => !base.default),
@@ -17,7 +26,7 @@ export function basesOf(project: Pick<ProjectInfo, "bases">): BaseInfo[] {
 
 /** The non-default bases: the ones with folders of their own. */
 export function extraBases(project: Pick<ProjectInfo, "bases">): BaseInfo[] {
-    return (project.bases ?? []).filter((base) => !base.default);
+    return declared(project).filter((base) => !base.default);
 }
 
 /** A base's folder under `r/` or `embed/<framework>/`: "" for the default (or no) base. */

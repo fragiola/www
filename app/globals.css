@@ -567,3 +567,10 @@
 @source "../app/**/*.{ts,tsx}";
 @source "../.sources/*/docs/**/*.mdx";
 @source "../.sources-fixtures/*/docs/**/*.mdx";
+/* Only the pages: naming a path inside a git-ignored folder has Tailwind scan the folder around
+   it, and an export's embed bundles and registry files would bring every project's classes
+   into the site's stylesheet. */
+@source not "../.sources/*/embed";
+@source not "../.sources/*/r";
+@source not "../.sources-fixtures/*/embed";
+@source not "../.sources-fixtures/*/r";

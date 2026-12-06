@@ -115,8 +115,8 @@ Do not "fix" these.
 | `pnpm sources:sync [--jobs <n>] [--partial] [slug…]` | `pnpm install --frozen-lockfile` then `site:export` in each project, the projects side by side, at most `--jobs` at a time (default: what the cores and the free memory hold, about 2.5 GB a project) (`localPath`; in CI `$FRAGIOLA_PROJECTS_DIR/<slug>`, installed with `--install`) into `.sources/<slug>`, recording each checkout's commit and changes in `.sources/.origin.json`, then the contract checks. `--partial` (CI's export jobs, one project each): no checks across exports, and the origin entry goes to `.sources/<slug>.origin.json` |
 | `pnpm sources:collect` | CI's build job, after every export job: merges the `.sources/<slug>.origin.json` entries into `.sources/.origin.json` (refusing a project with no export or no entry), then the contract checks across exports |
 | `pnpm sources:fixtures` | fill `.sources-fixtures/` from `fixtures/` (what the tests build from; never `.sources/`) |
-| `pnpm prepare:site [--fixtures\|--dev] [--check]` | checks, then embed apps → `public/<slug>/embed/`, code → `public/<slug>/code/`, registries → `public/r/`, the agent index → `public/agents/` + `public/llms.txt` (`lib/agents.ts`), the theme from ui's registry → `styles/fragiola/`. By default it takes only fresh project exports (fails on an empty `.sources/`, the fixtures, or an export its checkout has moved on from) |
-| `pnpm registry:copy [--check]` | copy the Fragiola UI components the site is built with (`dropdown-menu`, `navigation-menu`, `sidebar` and their registry dependencies, the theme and the palettes left to `prepare:site`) from `.sources/ui/r` to their targets (`components/ui/`, `components/atoms/`, `components/families/`, `lib/cn.ts`, `lib/base.ts`; a `registry:lib` file without a target under `lib/`, as the shadcn CLI puts it), byte for byte; `--check` fails when a copy is behind the registry |
+| `pnpm prepare:site [--fixtures\|--dev] [--check]` | checks, then embed apps → `public/<slug>/embed/`, code → `public/<slug>/code/`, registries → `public/r/`, the agent index → `public/agents/` + `public/llms.txt` (`lib/agents.ts`), the theme from ui's registry → `styles/fragiola/`. By default it takes only fresh project exports (fails on an empty `.sources/`, the fixtures, or an export its checkout has moved on from). `--fixtures` does not choose the folder, `FRAGIOLA_SOURCES` does: `FRAGIOLA_SOURCES=.sources-fixtures pnpm prepare:site --fixtures`, after `pnpm sources:fixtures` (`pnpm e2e:build` runs both, then builds) |
+| `pnpm registry:copy [--check]` | copy the Fragiola UI components the site is built with (`dropdown-menu`, `navigation-menu`, `sidebar` and their registry dependencies, the theme and the palettes left to `prepare:site`) from `.sources/ui/r` to their targets (`components/ui/`, `components/atoms/`, `components/families/`, `lib/cn.ts`, `lib/base.ts`; a `registry:lib` file without a target under `lib/`, as the shadcn CLI puts it), byte for byte; `--check` fails when a copy is behind the registry (the deploy workflow's build job runs it against ui's real export and reports drift as a warning on the run, never a failure: re-copy and commit) |
 | `pnpm brand:icons` | draw every icon from the mark in `lib/brand.ts` with Playwright's Chromium: `public/brand/fragiola-mark.svg`, `app/icon.svg`, `app/favicon.ico` (16/32/48), `app/apple-icon.png`, the manifest's icons and the 512 px logo in `public/brand/`; the same machine gives the same bytes. Run it when the mark or the palette changes (`tests/brand.test.ts` fails then) |
 | `pnpm build` | `prepare:site` + `next build` → `out/`, from the projects' exports only |
 | `pnpm dev [--port n]` | the site on :3000 with the projects live: `<localPath>/site/docs` mirrored and re-checked on every change, `site:dev` started for a project with `devUrl` and `/<slug>/embed/**` proxied to it (websockets too, so the examples hot-reload) |
@@ -147,6 +147,11 @@ lib/agents.ts               the agent index: /agents/index.json (fragiola/cli do
                             pages (v1.9) as `pages` entries after the docs pages (v1 has no field of
                             their own), each with its Markdown (/agents/<slug>/blocks[/<category>].md)
 content/agents/overview.md  the ecosystem for AI agents, hand-written (served as /agents/overview.md)
+lib/search.ts               the site's search, Node-free: the pages index (every page's title, description and
+                            headings: /api/search/pages) and one text index per project or docs space
+                            (/api/search/text/<slug>); a search reads the current space's text and the pages
+                            index, the other spaces' text only from the dialog's "Every project's text" chip
+lib/search-index.ts         those indexes, built at build time (server only)
 lib/seo.ts                  titles, meta descriptions, canonical URLs, Open Graph/Twitter, JSON-LD (rule 10)
 lib/site-paths.ts           the AI agents space (AI_SPACE) and its entry paths, import-free (client components, scripts)
 lib/package-managers.ts     the install command per package manager (pnpm, npm, yarn, bun)
@@ -155,11 +160,12 @@ lib/brand.ts                the mark and the brand's colours, each a token of th
 lib/feature-headings.ts     a remark step: a <Feature> outside a <Section> is an h2 (§3.4)
 lib/agent-band.ts           a remark step: the agent band on every landing, after its top-level showcase
                             <Example>, else after its <Hero> (§3.5, v1.7)
-app/                        / (organization), /ai/docs (the AI agents docs, content/ai/; /ai/, /mcp/ and /skills/ redirect into them), /[project] (landing), /[project]/docs, /[project]/examples, /[project]/create (v1.6, only for a project declaring it), /[project]/blocks and /[project]/blocks/[category] (v1.9, likewise), /api/search
+app/                        / (organization), /ai/docs (the AI agents docs, content/ai/; /ai/, /mcp/ and /skills/ redirect into them), /[project] (landing), /[project]/docs, /[project]/examples, /[project]/create (v1.6, only for a project declaring it), /[project]/blocks and /[project]/blocks/[category] (v1.9, likewise), /api/search/pages and /api/search/text/[space] (the search indexes)
                             + the metadata routes: robots.ts, sitemap.ts, manifest.ts (force-static),
                               og.png/ and [project]/og.png/ (the share images, next/og at build),
                               icon.svg, favicon.ico, apple-icon.png (pnpm brand:icons)
 components/site-header.tsx  the header of the landings and the gallery (rule 9)
+components/search.tsx, search-dialog.tsx  the search dialog (Fumadocs' parts over lib/search.ts), loaded when it opens
 components/site-controls.tsx  the wordmark, search, theme and GitHub mark the header and the docs share
 components/docs-chrome.tsx  the docs' navigation (rule 9): the sidebar's top and footer, the panel's corner
 components/docs-space-layout.tsx, docs-space-page.tsx  a docs layout and page, for a project or a docs space

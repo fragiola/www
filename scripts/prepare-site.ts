@@ -49,6 +49,7 @@ import {
 } from "../lib/contract/validate.ts";
 import { DOCS_SPACES } from "../lib/site-paths.ts";
 import {
+    FIXTURE_SOURCES,
     label,
     ROOT,
     readJson,
@@ -77,8 +78,13 @@ const started = performance.now();
 const projects = readProjects();
 const origin = readOrigin(SOURCES);
 if (mode.fixtures && origin?.origin !== "fixtures") {
+    // --fixtures does not choose the folder: FRAGIOLA_SOURCES does (scripts/projects.ts)
+    const fix =
+        SOURCES === FIXTURE_SOURCES
+            ? "run `pnpm sources:fixtures` first"
+            : `--fixtures reads the folder FRAGIOLA_SOURCES names: run \`pnpm sources:fixtures\`, then \`FRAGIOLA_SOURCES=${label(FIXTURE_SOURCES)} pnpm prepare:site --fixtures\` (\`pnpm e2e:build\` runs both, then builds)`;
     console.error(
-        `prepare:site --fixtures — ${label(SOURCES)} does not hold the fixtures: run \`pnpm sources:fixtures\` first`,
+        `prepare:site --fixtures — ${label(SOURCES)} does not hold the fixtures: ${fix}`,
     );
     process.exit(1);
 }

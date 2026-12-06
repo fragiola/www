@@ -1599,3 +1599,88 @@ describe("the docs spaces www writes itself (content/<slug>/)", () => {
         expect(messages.some((m) => m.includes("Marquee"))).toBe(true);
     });
 });
+
+describe("malformed exports: located problems, never a throw", () => {
+    // shapes that used to crash the checks with a TypeError, or pass them and crash the build
+    const write = (file: string, value: unknown) =>
+        writeFileSync(path(file), `${JSON.stringify(value, null, 4)}\n`);
+    const lineOf = (file: string, text: string) =>
+        readFileSync(path(file), "utf-8")
+            .split("\n")
+            .findIndex((line) => line.includes(text)) + 1;
+
+    test("project.json that is null", () => {
+        write("dockable/project.json", null);
+        expect(problems()).toContain(
+            "dockable/project.json:1: is null: project.json is an object (§2)",
+        );
+    });
+
+    test("bases that is an object", () => {
+        editJson<Record<string, unknown>>("ui/project.json", (project) => {
+            project.bases = {};
+        });
+        const all = problems();
+        expect(all).toContain(
+            `ui/project.json:${lineOf("ui/project.json", '"bases"')}: bases must list 2–8 bases: a project on one base declares none (§2)`,
+        );
+    });
+
+    test.each([
+        ["a string", "getting-started/installation"],
+        ["null", null],
+    ])("a docs config page entry that is %s", (_, entry) => {
+        editJson<{ sections: { label: string; pages: unknown[] }[] }>(
+            "dockable/docs/config.json",
+            (config) => {
+                config.sections[0]?.pages.push(entry);
+            },
+        );
+        const label = (
+            JSON.parse(
+                readFileSync(path("dockable/docs/config.json"), "utf-8"),
+            ) as { sections: { label: string }[] }
+        ).sections[0]?.label;
+        expect(problems()).toEqual([
+            `dockable/docs/config.json:${lineOf("dockable/docs/config.json", `"label": "${label}"`)}: section "${label}": an entry is ${JSON.stringify(entry)}: an entry is an object with a path or an href (§3.1)`,
+        ]);
+    });
+
+    test("examples.json with a null theme", () => {
+        editJson<{ themes: unknown[] }>("dockable/examples.json", (config) => {
+            config.themes.push(null);
+        });
+        expect(problems()).toEqual([
+            `dockable/examples.json:${lineOf("dockable/examples.json", '"themes"')}: a theme is null: a theme is an object with name and title (§4)`,
+        ]);
+    });
+
+    test("examples.json with a null level", () => {
+        editJson<{ levels: unknown[] }>("dockable/examples.json", (config) => {
+            config.levels.push(null);
+        });
+        expect(problems()).toEqual([
+            `dockable/examples.json:${lineOf("dockable/examples.json", '"levels"')}: a level is null: a level is an object with id and title (§4)`,
+        ]);
+    });
+
+    test.each([
+        ["an object", {}, "files is {}: an item's files is an array (§7)"],
+        [
+            "a list holding null",
+            [null],
+            "files[0] is null: a file is an object with a path (§7)",
+        ],
+    ])("a registry item whose files is %s", (_, files, message) => {
+        for (const file of ["ui/r/select.json", "ui/r/base/select.json"]) {
+            editJson<Record<string, unknown>>(file, (item) => {
+                item.files = files;
+            });
+        }
+        expect(problems()).toEqual(
+            ["ui/r/select.json", "ui/r/base/select.json"].map(
+                (file) => `${file}:${lineOf(file, '"files"')}: ${message}`,
+            ),
+        );
+    });
+});
