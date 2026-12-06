@@ -12,6 +12,7 @@ import {
     AGENT_SITE,
     buildAgentFiles,
     componentGroup,
+    hasFrameworkContent,
     libraryPackages,
     pageMarkdown,
 } from "../lib/agents.ts";
@@ -96,6 +97,25 @@ function checkIndex(index: unknown): string[] {
                 is(page[key], "string", `${at}.pages.${key}`);
             }
             is(page.api, "boolean", `${at}.pages.api`);
+            // optional: only on a page with <Framework> content
+            if (
+                page.frameworkMarkdown !== undefined &&
+                is(
+                    page.frameworkMarkdown,
+                    "object",
+                    `${at}.pages.frameworkMarkdown`,
+                )
+            ) {
+                for (const [framework, path] of Object.entries(
+                    page.frameworkMarkdown as Record<string, unknown>,
+                )) {
+                    is(
+                        path,
+                        "string",
+                        `${at}.pages.frameworkMarkdown.${framework}`,
+                    );
+                }
+            }
         }
         for (const example of (raw.examples ?? []) as Record<
             string,
@@ -333,6 +353,184 @@ describe("the agent index", () => {
         );
         expect(llms).toContain(
             "(https://fragiola.com/agents/dockable/getting-started/installation.md)",
+        );
+    });
+});
+
+describe("the per-framework Markdown", () => {
+    const page = (slug: string, path: string) => {
+        const { index, files } = build();
+        const project = index.projects.find((entry) => entry.slug === slug);
+        const entry = project?.pages.find((item) => item.path === path);
+        const content = (file: string | undefined) =>
+            files.find((item) => item.path === file)?.content;
+        return { project, entry, content, files };
+    };
+
+    test("a page with <Framework> content names one file per framework of its project", () => {
+        const { project, entry, content } = page("dockable", "guides/vue");
+        expect(project?.frameworks).toEqual(["react", "vue"]);
+        expect(entry?.frameworkMarkdown).toEqual({
+            react: "/agents/dockable/guides/vue.react.md",
+            vue: "/agents/dockable/guides/vue.vue.md",
+        });
+        // the framework's block in place, without its label
+        const vue = content(entry?.frameworkMarkdown?.vue);
+        expect(vue).toContain("You are reading the Vue guide");
+        expect(vue).not.toContain("**For ");
+        // a framework with no block on the page still has its file: the page without any block
+        const react = content(entry?.frameworkMarkdown?.react);
+        expect(react).not.toContain("You are reading the Vue guide");
+        expect(react).not.toContain("**For ");
+        expect(react).toContain("## Install");
+        expect(react).toContain("# Dockable for Vue");
+    });
+
+    test("the page for every framework is what it was", () => {
+        const { entry, content } = page("dockable", "guides/vue");
+        expect(content(entry?.markdown)).toContain(
+            "**For vue:**\n\nYou are reading the Vue guide",
+        );
+    });
+
+    test("a page without <Framework> content has no field and no extra file", () => {
+        const { index, files } = build();
+        const paths = new Set(files.map((file) => file.path));
+        let withField = 0;
+        for (const project of index.projects) {
+            for (const entry of project.pages) {
+                const source = join(
+                    FIXTURES,
+                    project.slug,
+                    "docs",
+                    `${entry.path}.mdx`,
+                );
+                const has =
+                    !entry.url.startsWith(`/${project.slug}/blocks/`) &&
+                    hasFrameworkContent(readFileSync(source, "utf8"));
+                if (!has) {
+                    expect(entry.frameworkMarkdown).toBeUndefined();
+                    for (const framework of project.frameworks) {
+                        expect(
+                            paths.has(
+                                entry.markdown.replace(
+                                    /\.md$/,
+                                    `.${framework}.md`,
+                                ),
+                            ),
+                        ).toBe(false);
+                    }
+                    continue;
+                }
+                withField += 1;
+                expect(Object.keys(entry.frameworkMarkdown ?? {})).toEqual(
+                    project.frameworks,
+                );
+                for (const path of Object.values(
+                    entry.frameworkMarkdown ?? {},
+                )) {
+                    expect(paths.has(path)).toBe(true);
+                }
+            }
+        }
+        expect(withField).toBeGreaterThan(0);
+        // every file is written once
+        expect(paths.size).toBe(files.length);
+    });
+
+    const lower = (body: string, framework?: string) =>
+        pageMarkdown(
+            `---\ntitle: A page\ndescription: What it is about, in a sentence.\n---\n\n${body}\n`,
+            "dockable",
+            AGENT_SITE,
+            "@fragiola",
+            new Map(),
+            framework,
+        );
+    const BODY = [
+        "Shared before.",
+        "",
+        '<Framework name="react">',
+        "",
+        "```tsx",
+        'import { Dockable } from "@fragiola/dockable-react";',
+        "```",
+        "",
+        "</Framework>",
+        "",
+        '<Framework name="vue">',
+        "",
+        "```vue",
+        'import { DockableRoot } from "@fragiola/dockable-vue";',
+        "```",
+        "",
+        "</Framework>",
+        "",
+        "<Steps>",
+        "    <Step>",
+        "        Shared step.",
+        "",
+        '        <Framework name="react">',
+        "            The React way.",
+        "        </Framework>",
+        '        <Framework name="vue">',
+        "            The Vue way.",
+        "        </Framework>",
+        "    </Step>",
+        "</Steps>",
+        "",
+        "<Tabs>",
+        '    <Tab value="npm">',
+        '        <Framework name="vue">',
+        "            Vue with npm.",
+        "        </Framework>",
+        "    </Tab>",
+        "</Tabs>",
+        "",
+        "Shared after.",
+    ].join("\n");
+
+    test("keeps one framework's blocks, top-level and nested, and drops the others", () => {
+        const react = lower(BODY, "react");
+        expect(react).toContain("@fragiola/dockable-react");
+        expect(react).toContain("The React way.");
+        expect(react).not.toContain("@fragiola/dockable-vue");
+        expect(react).not.toContain("The Vue way.");
+        expect(react).not.toContain("Vue with npm.");
+        expect(react).not.toContain("**For ");
+
+        const vue = lower(BODY, "vue");
+        expect(vue).toContain("@fragiola/dockable-vue");
+        expect(vue).toContain("The Vue way.");
+        expect(vue).toContain("Vue with npm.");
+        expect(vue).not.toContain("@fragiola/dockable-react");
+        expect(vue).not.toContain("The React way.");
+        expect(vue).not.toContain("**For ");
+
+        for (const out of [react, vue]) {
+            expect(out).toContain("Shared before.");
+            expect(out).toContain("Shared step.");
+            expect(out).toContain("Shared after.");
+            // no hole where a block was: never three blank lines in a row
+            expect(out).not.toMatch(/\n{4,}/);
+        }
+    });
+
+    test("a framework with no block gets the page without any", () => {
+        const angular = lower(BODY, "angular");
+        expect(angular).not.toMatch(/dockable-(react|vue)|way\.|with npm/);
+        expect(angular).toContain("Shared step.");
+    });
+
+    test("without a framework the blocks are all there, labelled, as before", () => {
+        const all = lower(BODY);
+        expect(all).toContain("**For react:**");
+        expect(all).toContain("**For vue:**");
+        expect(hasFrameworkContent(`---\ntitle: A\n---\n\n${BODY}\n`)).toBe(
+            true,
+        );
+        expect(hasFrameworkContent("---\ntitle: A\n---\n\nText.\n")).toBe(
+            false,
         );
     });
 });
