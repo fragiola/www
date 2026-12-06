@@ -338,6 +338,14 @@ function checkProject(
     const file = "project.json";
     const info = project.value;
     const at = (key: string) => project.lineOf(key);
+    if (!isObject(info)) {
+        problems.push({
+            file,
+            line: 1,
+            message: `is ${JSON.stringify(info)}: project.json is an object (§2)`,
+        });
+        return undefined;
+    }
     if (info.contract !== CONTRACT) {
         problems.push({
             file,
@@ -805,6 +813,14 @@ function checkExamplesConfig(
     }
     const levels = new Set<string>();
     for (const level of value.levels) {
+        if (!isObject(level)) {
+            problems.push({
+                file,
+                line: config.lineOf("levels"),
+                message: `a level is ${JSON.stringify(level)}: a level is an object with id and title (§4)`,
+            });
+            continue;
+        }
         const line = config.lineOf("id", level.id);
         if (!isString(level.id) || !isString(level.title)) {
             problems.push({
@@ -823,6 +839,14 @@ function checkExamplesConfig(
     }
     const themes = new Set<string>();
     for (const theme of value.themes) {
+        if (!isObject(theme)) {
+            problems.push({
+                file,
+                line: config.lineOf("themes"),
+                message: `a theme is ${JSON.stringify(theme)}: a theme is an object with name and title (§4)`,
+            });
+            continue;
+        }
         const line = config.lineOf("name", theme.name);
         const where = `theme "${theme.name}"`;
         if (!isString(theme.name) || !isString(theme.title)) {
@@ -872,14 +896,23 @@ function checkExamplesConfig(
         }
     }
     for (const scheme of SCHEMES) {
-        if (!value.themes.some((theme) => theme.scheme === scheme)) {
+        if (
+            !value.themes.some(
+                (theme) => isObject(theme) && theme.scheme === scheme,
+            )
+        ) {
             problems.push({
                 file,
                 message: `no ${scheme} theme: a project with no themes of its own declares one light and one dark (§4)`,
             });
         }
     }
-    return value;
+    // the later checks read the levels and themes that are objects: the others are reported above
+    return {
+        ...value,
+        levels: value.levels.filter(isObject),
+        themes: value.themes.filter(isObject),
+    };
 }
 
 function checkEmbed(context: Context, framework: string) {
@@ -1307,8 +1340,40 @@ function checkRegistry(context: Context) {
                 });
             }
         }
+        checkRegistryFiles(problems, file, full);
         context.registry.set(item.name, full.value);
     }
+}
+
+/**
+ * A registry item's `files` (§7): when present, an array of `{ path, … }` objects. Everything
+ * that reads an item afterwards (the agent index, the copies, the code of a block) walks it.
+ */
+function checkRegistryFiles(
+    problems: Problem[],
+    file: string,
+    item: JsonFile<RegistryItem>,
+) {
+    const files: unknown = item.value.files;
+    if (files === undefined) return;
+    const line = item.lineOf("files");
+    if (!Array.isArray(files)) {
+        problems.push({
+            file,
+            line,
+            message: `files is ${JSON.stringify(files)}: an item's files is an array (§7)`,
+        });
+        return;
+    }
+    files.forEach((entry, index) => {
+        if (!isObject(entry) || !isString(entry.path)) {
+            problems.push({
+                file,
+                line,
+                message: `files[${index}] is ${JSON.stringify(entry)}: a file is an object with a path (§7)`,
+            });
+        }
+    });
 }
 
 /**
@@ -1360,6 +1425,7 @@ function checkBaseRegistries(context: Context) {
                     });
                 }
             }
+            checkRegistryFiles(problems, file, full);
             items.set(item.name, full.value);
         }
         const missing = [...context.registry.keys()].filter(
@@ -1452,6 +1518,14 @@ function checkConfig(context: Context, config: JsonFile<DocsConfig>) {
             continue;
         }
         for (const entry of section.pages) {
+            if (!isObject(entry)) {
+                problems.push({
+                    file,
+                    line: sectionLine,
+                    message: `section "${section.label}": an entry is ${JSON.stringify(entry)}: an entry is an object with a path or an href (§3.1)`,
+                });
+                continue;
+            }
             checkIcon(
                 problems,
                 config,
