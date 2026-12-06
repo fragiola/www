@@ -614,7 +614,8 @@ when present, is the registry's first framework; for every framework but the fir
 `r/<framework>/index.json` and its items exist and list the same names as `r/index.json` (a
 missing item names the framework and the item); no item is listed twice in a framework's index;
 every block's item is in every framework's registry; no item is exported twice in the same
-framework across projects; the base embed apps are required in the bases' framework only.
+framework across projects, and no folder `r/<name>/` is one project's base and another's
+framework; the base embed apps are required in the bases' framework only.
 
 ## 9. Delivery
 
@@ -628,7 +629,9 @@ default branch.
 ## Changes in v1.10
 
 Additive: the file format is unchanged, `project.json` keeps `"contract": 1`, and a v1.9 export
-stays valid and renders the same.
+stays valid. It renders the same, except that a v1.9 export with `bases` in several frameworks
+now offers its bases in its first framework only (no export does: Fragiola UI's bases are
+React's).
 
 - `project.json` `registry.frameworks` (optional): a registry per framework, each with its
   install command (§2). The first framework's registry stays at `r/`; every other one is at

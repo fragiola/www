@@ -1658,6 +1658,33 @@ describe("a registry per framework (v1.10, §2, §7)", () => {
         );
     });
 
+    test("a framework's folder may not be another project's base", () => {
+        const read = (
+            slug: string,
+            trees: Partial<
+                Pick<ExportRead, "baseRegistries" | "frameworkRegistries">
+            >,
+        ): ExportRead => ({
+            slug,
+            dir,
+            manifests: new Map(),
+            registry: new Map(),
+            baseRegistries: new Map(),
+            frameworkRegistries: new Map(),
+            problems: [],
+            ...trees,
+        });
+        const found = validateSite([
+            read("one", { baseRegistries: new Map([["vue", new Map()]]) }),
+            read("two", {
+                frameworkRegistries: new Map([["vue", new Map()]]),
+            }),
+        ]).map((problem) => formatProblem(problem.slug, problem));
+        expect(found).toContain(
+            'two/project.json: registry.frameworks: "vue" is a base of "one": both would be /r/vue/ (§7)',
+        );
+    });
+
     test("a base's framework is the registry's first", () => {
         editJson<{ bases: Record<string, unknown>[] }>(
             "ui/project.json",

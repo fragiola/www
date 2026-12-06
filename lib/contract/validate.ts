@@ -2562,6 +2562,25 @@ export function validateSite(exports: ExportRead[]): SiteProblem[] {
     // v1.8: a base's tree, /r/<base>/, is shared by every project that has that base; v1.10: a
     // framework's, /r/<framework>/, by every project with a registry in that framework
     const treeOwners = new Map<string, ExportRead>();
+    // one folder, one kind: /r/<name>/ is a base's or a framework's, never both
+    const baseFolders = new Map<string, string>();
+    for (const read of exports) {
+        for (const base of read.baseRegistries.keys()) {
+            if (!baseFolders.has(base)) baseFolders.set(base, read.slug);
+        }
+    }
+    for (const read of exports) {
+        for (const framework of read.frameworkRegistries.keys()) {
+            const owner = baseFolders.get(framework);
+            if (owner !== undefined) {
+                problems.push({
+                    slug: read.slug,
+                    file: "project.json",
+                    message: `registry.frameworks: "${framework}" is a base of "${owner}": both would be /r/${framework}/ (§7)`,
+                });
+            }
+        }
+    }
     for (const read of exports) {
         const trees = [
             ...[...read.baseRegistries].map(
