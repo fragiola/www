@@ -114,7 +114,7 @@ function NavigationMenuTrigger({
         <NavigationMenuPrimitive.Trigger
             data-slot="navigation-menu-trigger"
             className={cn(
-                "relative cursor-pointer inline-flex items-center gap-2 whitespace-nowrap rounded-control px-3 py-1.5 text-sm font-medium text-palette-accent/85 outline-none select-none",
+                "relative cursor-pointer inline-flex items-center gap-2 whitespace-nowrap rounded-control px-3 py-1.5 text-sm font-medium text-palette-accent/85 select-none",
                 foundation.hover(),
                 foundation.focus(),
                 "data-popup-open:bg-palette-soft data-popup-open:text-palette-contrast",
@@ -124,7 +124,7 @@ function NavigationMenuTrigger({
         >
             {children}
             <ChevronDownIcon
-                className="size-icon text-palette-accent/85 transition-transform duration-200 data-popup-open:rotate-180"
+                className="size-icon text-palette-accent/85 transition-transform duration-200 in-data-popup-open:rotate-180"
                 data-slot="navigation-menu-icon"
             />
         </NavigationMenuPrimitive.Trigger>

@@ -134,7 +134,7 @@ const control = tv({
     base: `
         field-control w-full min-w-0 bg-transparent px-3 py-2 text-sm text-palette-accent outline-none
         placeholder:text-palette-accent/85
-        selection:bg-palette-base selection:text-palette-contrast
+        selection:bg-palette-ring selection:text-palette-base
         disabled:cursor-not-allowed
         file:border-0 file:bg-transparent file:text-sm file:font-semibold
     `,
