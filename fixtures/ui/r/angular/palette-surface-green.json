@@ -1,0 +1,15 @@
+{
+    "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+    "name": "palette-surface-green",
+    "type": "registry:file",
+    "title": "Surface-green palette",
+    "description": "Neutral surface with a green focus ring (~150). Neutrals identical to surface; only --palette-ring is chromatic. Both themes, all six roles.",
+    "registryDependencies": ["@fragiola/theme"],
+    "files": [
+        {
+            "path": "registry/angular/palette-surface-green.ts",
+            "type": "registry:file",
+            "content": "// palette-surface-green for Angular (fixture)\n"
+        }
+    ]
+}

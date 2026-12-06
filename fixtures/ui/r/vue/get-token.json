@@ -1,0 +1,14 @@
+{
+    "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+    "name": "get-token",
+    "type": "registry:lib",
+    "title": "getToken helper",
+    "description": "Reads a CSS custom property from the document, with px/rem formatting and a fallback.",
+    "files": [
+        {
+            "path": "registry/vue/get-token.vue",
+            "type": "registry:lib",
+            "content": "// get-token for Vue (fixture)\n"
+        }
+    ]
+}

@@ -282,7 +282,7 @@ test("the sidebar follows the framework, with sections for one framework only; a
     await expect(page.getByText("You are reading the Vue guide")).toBeVisible();
     await expectReady(page.locator('[data-example="hello-layout"]'));
     // a project with one framework has no select
-    await page.goto("ui/docs/atoms/clickable/");
+    await page.goto("data-grid/docs/getting-started/installation/");
     await expect(page.getByTestId("framework-select")).toHaveCount(0);
 });
 

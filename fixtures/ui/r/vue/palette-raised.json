@@ -1,0 +1,15 @@
+{
+    "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+    "name": "palette-raised",
+    "type": "registry:file",
+    "title": "Raised palette",
+    "description": "Elevated surface (card, popover, dialog). Both themes, all six roles.",
+    "registryDependencies": ["@fragiola/theme"],
+    "files": [
+        {
+            "path": "registry/vue/palette-raised.vue",
+            "type": "registry:file",
+            "content": "// palette-raised for Vue (fixture)\n"
+        }
+    ]
+}

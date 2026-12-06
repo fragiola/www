@@ -6,10 +6,9 @@ import defaultMdxComponents from "fumadocs-ui/mdx";
 import { ArrowRight } from "lucide-react";
 import type { MDXComponents } from "mdx/types";
 import type { AnchorHTMLAttributes, ComponentProps, ReactNode } from "react";
-import { BaseRegistryNote } from "@/components/base";
 import { Example } from "@/components/example";
 import { Framework } from "@/components/framework";
-import { InstallCommand } from "@/components/install-command";
+import { FrameworkInstallCommand } from "@/components/framework-install";
 import { AgentBand } from "@/components/landing/agent-band";
 import { Feature, Features } from "@/components/landing/features";
 import { Hero, type HeroAction } from "@/components/landing/hero";
@@ -21,7 +20,7 @@ import { LABEL_TOKEN } from "@/lib/contract/types";
 import {
     getGallery,
     getProject,
-    installCommand,
+    installOptions,
     registryNamespaces,
 } from "@/lib/projects";
 import { SITE_URL } from "@/lib/seo";
@@ -139,15 +138,14 @@ export function getMDXComponents(slug?: string, components?: MDXComponents) {
                 <table {...props} />
             </div>
         ),
-        // v1.8: on a non-default base, the components.json entry that selects it follows
+        // v1.10: the chosen framework's command; then the components.json entry it needs, the
+        // framework's or, on a non-default base, the base's (v1.8)
         InstallCommand: ({ item }: { item: string }) => (
-            <>
-                <InstallCommand command={installCommand([item])} />
-                <BaseRegistryNote
-                    namespace={registryNamespaces().get(item) ?? "@fragiola"}
-                    site={SITE_URL}
-                />
-            </>
+            <FrameworkInstallCommand
+                options={installOptions([item])}
+                namespace={registryNamespaces().get(item) ?? "@fragiola"}
+                site={SITE_URL}
+            />
         ),
         Example: (props: Omit<ComponentProps<typeof Example>, "project">) => {
             if (!slug) throw new Error("<Example> outside a project page");

@@ -139,6 +139,7 @@ export function ExampleView({ id }: { id: string }) {
                         id={id}
                         theme={selectedTheme?.hasFile ? theme : undefined}
                         setup={variant.setup}
+                        setupRegistries={variant.setupRegistries}
                         onClose={() => setState((s) => ({ ...s, code: false }))}
                     />
                 ) : (

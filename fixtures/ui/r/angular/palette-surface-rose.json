@@ -1,0 +1,15 @@
+{
+    "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+    "name": "palette-surface-rose",
+    "type": "registry:file",
+    "title": "Surface-rose palette",
+    "description": "Neutral surface with a rose focus ring (~345). Neutrals identical to surface; only --palette-ring is chromatic. Both themes, all six roles.",
+    "registryDependencies": ["@fragiola/theme"],
+    "files": [
+        {
+            "path": "registry/angular/palette-surface-rose.ts",
+            "type": "registry:file",
+            "content": "// palette-surface-rose for Angular (fixture)\n"
+        }
+    ]
+}

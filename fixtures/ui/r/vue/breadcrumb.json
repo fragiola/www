@@ -1,0 +1,15 @@
+{
+    "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+    "name": "breadcrumb",
+    "type": "registry:ui",
+    "title": "Breadcrumb",
+    "description": "A navigation trail. Uses a semantic nav with an ordered list. The last item is the current page (aria-current), not a link. Separators are chevrons on the inline axis, RTL-aware. No variants — visual differences (separator type, truncation) are composition. Breadcrumb.Ellipsis for collapsed items.",
+    "registryDependencies": ["@fragiola/theme", "@fragiola/cn"],
+    "files": [
+        {
+            "path": "registry/vue/breadcrumb.vue",
+            "type": "registry:ui",
+            "content": "// breadcrumb for Vue (fixture)\n"
+        }
+    ]
+}

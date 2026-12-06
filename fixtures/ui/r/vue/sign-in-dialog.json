@@ -1,0 +1,15 @@
+{
+    "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+    "name": "sign-in-dialog",
+    "type": "registry:block",
+    "title": "Sign-in dialog",
+    "description": "A button that opens the sign-in form in a modal dialog.",
+    "registryDependencies": ["@fragiola/dialog", "@fragiola/clickable"],
+    "files": [
+        {
+            "path": "registry/vue/sign-in-dialog.vue",
+            "type": "registry:block",
+            "content": "// sign-in-dialog for Vue (fixture)\n"
+        }
+    ]
+}

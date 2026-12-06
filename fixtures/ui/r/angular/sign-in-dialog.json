@@ -1,0 +1,15 @@
+{
+    "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+    "name": "sign-in-dialog",
+    "type": "registry:block",
+    "title": "Sign-in dialog",
+    "description": "A button that opens the sign-in form in a modal dialog.",
+    "registryDependencies": ["@fragiola/dialog", "@fragiola/clickable"],
+    "files": [
+        {
+            "path": "registry/angular/sign-in-dialog.ts",
+            "type": "registry:block",
+            "content": "// sign-in-dialog for Angular (fixture)\n"
+        }
+    ]
+}

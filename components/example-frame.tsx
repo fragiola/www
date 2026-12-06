@@ -79,7 +79,8 @@ export interface ExampleFrameProps {
  * non-default one. Switching base remounts the frame, as Reset does: a new embed, a new ready.
  */
 export function ExampleFrame(props: ExampleFrameProps) {
-    const baseFolder = useBaseDir();
+    // the frame's own framework: a pinned one (<Example framework>) may not be the chosen one
+    const baseFolder = useBaseDir(props.framework);
     return (
         <ExampleFrameOnBase
             key={baseFolder}

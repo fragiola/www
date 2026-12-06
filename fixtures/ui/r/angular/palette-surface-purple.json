@@ -1,0 +1,15 @@
+{
+    "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+    "name": "palette-surface-purple",
+    "type": "registry:file",
+    "title": "Surface-purple palette",
+    "description": "Neutral surface with a purple focus ring (~300). Neutrals identical to surface; only --palette-ring is chromatic. Both themes, all six roles.",
+    "registryDependencies": ["@fragiola/theme"],
+    "files": [
+        {
+            "path": "registry/angular/palette-surface-purple.ts",
+            "type": "registry:file",
+            "content": "// palette-surface-purple for Angular (fixture)\n"
+        }
+    ]
+}

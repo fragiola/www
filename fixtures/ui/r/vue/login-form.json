@@ -1,0 +1,15 @@
+{
+    "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+    "name": "login-form",
+    "type": "registry:block",
+    "title": "Login form",
+    "description": "A sign-in form on a card: an email field and a primary button.",
+    "registryDependencies": ["@fragiola/field", "@fragiola/clickable"],
+    "files": [
+        {
+            "path": "registry/vue/login-form.vue",
+            "type": "registry:block",
+            "content": "// login-form for Vue (fixture)\n"
+        }
+    ]
+}

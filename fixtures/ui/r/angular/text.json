@@ -1,0 +1,15 @@
+{
+    "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+    "name": "text",
+    "type": "registry:ui",
+    "title": "Text atom",
+    "description": "Heading, Paragraph, Link, Small, Label, Error, Strong, Highlight, Clickable. No react-twc, no router coupling. Text.Link is a plain <a>; consumers wire Next's or TanStack's Link through render.",
+    "registryDependencies": ["@fragiola/cn"],
+    "files": [
+        {
+            "path": "registry/angular/text.ts",
+            "type": "registry:ui",
+            "content": "// text for Angular (fixture)\n"
+        }
+    ]
+}

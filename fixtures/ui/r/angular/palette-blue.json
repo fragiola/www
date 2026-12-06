@@ -1,0 +1,15 @@
+{
+    "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+    "name": "palette-blue",
+    "type": "registry:file",
+    "title": "Blue palette",
+    "description": "Chromatic palette, hue ~250. The colour IS the element: CTA, badge, marked control. Both themes, all six roles.",
+    "registryDependencies": ["@fragiola/theme"],
+    "files": [
+        {
+            "path": "registry/angular/palette-blue.ts",
+            "type": "registry:file",
+            "content": "// palette-blue for Angular (fixture)\n"
+        }
+    ]
+}

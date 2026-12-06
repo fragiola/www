@@ -1,0 +1,15 @@
+{
+    "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+    "name": "choice",
+    "type": "registry:lib",
+    "title": "choice family",
+    "description": "The checkable controls family — root, control, indicator, label, description. Zero variants. Shared by Checkbox, Radio and Switch. data-checked fills with palette-base and swaps text to contrast.",
+    "registryDependencies": ["@fragiola/theme", "@fragiola/cn"],
+    "files": [
+        {
+            "path": "registry/vue/choice.vue",
+            "type": "registry:lib",
+            "content": "// choice for Vue (fixture)\n"
+        }
+    ]
+}

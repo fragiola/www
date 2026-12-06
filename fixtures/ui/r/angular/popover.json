@@ -1,0 +1,19 @@
+{
+    "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+    "name": "popover",
+    "type": "registry:ui",
+    "title": "Popover",
+    "description": "A floating surface positioned against a trigger. Composes popup.content (the same floating box dropdown-menu uses) and adds Title, Description and Close through render. Title renders Text.Heading as=\"h2\"; Description renders Text.Paragraph. The close affordance is Clickable.Button variant=\"icon\" positioned with logical properties.",
+    "registryDependencies": [
+        "@fragiola/popup",
+        "@fragiola/text",
+        "@fragiola/clickable"
+    ],
+    "files": [
+        {
+            "path": "registry/angular/popover.ts",
+            "type": "registry:ui",
+            "content": "// popover for Angular (fixture)\n"
+        }
+    ]
+}

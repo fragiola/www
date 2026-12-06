@@ -195,7 +195,7 @@ describe("vocabulary (§3.4)", () => {
                 '<Example id="nope" />',
                 '<Example id="clickable" theme="sepia" />',
                 '<Example id="clickable" variant="huge" />',
-                '<Example id="clickable" framework="vue" />',
+                '<Example id="clickable" framework="svelte" />',
                 '<Example id="clickable" height="tall" />',
             ].join("\n"),
         );
@@ -203,7 +203,7 @@ describe("vocabulary (§3.4)", () => {
             `${page}:${line}:1: <Example id="nope">: no such example in the manifests`,
             `${page}:${line + 1}:25: <Example theme="sepia">: not in examples.json`,
             `${page}:${line + 2}:25: <Example variant="huge">: inline, bleed, card or showcase`,
-            `${page}:${line + 3}:25: <Example framework="vue">: not a framework of project.json`,
+            `${page}:${line + 3}:25: <Example framework="svelte">: not a framework of project.json`,
             `${page}:${line + 4}:25: <Example height> takes a positive number: height={480}`,
         ]);
     });
@@ -376,7 +376,7 @@ describe("landing vocabulary (§3.4, §3.5, v1.1)", () => {
             if (second) second.defaultOpen = true;
         });
         expect(problems()).toEqual([
-            'ui/project.json:13: repository must be an https:// URL (got "git@github.com:fragiola/ui.git")',
+            'ui/project.json:26: repository must be an https:// URL (got "git@github.com:fragiola/ui.git")',
             expect.stringMatching(
                 /^dockable\/docs\/config\.json:\d+: section "Getting started": collapsible is true or false \(§3\.1\)$/,
             ),
@@ -415,7 +415,7 @@ describe("search and sharing (§2, §3.2, §3.4, §5.1, v1.2)", () => {
             project.keywords = [];
         });
         expect(problems()).toEqual([
-            "ui/project.json:14: keywords must list 1–8 topics (§2)",
+            "ui/project.json:27: keywords must list 1–8 topics (§2)",
             "dockable/project.json:5: description is 10 characters: 50–160 (§2)",
             'dockable/project.json:18: keywords: "Tabs" is not lowercase (§2)',
             'dockable/project.json:18: keywords: " splitter" is not a topic: a non-empty string, no surrounding spaces (§2)',
@@ -425,7 +425,7 @@ describe("search and sharing (§2, §3.2, §3.4, §5.1, v1.2)", () => {
             project.keywords = ["theming", "theming"];
         });
         expect(problems()).toContain(
-            'ui/project.json:14: keywords: "theming" is listed twice (§2)',
+            'ui/project.json:27: keywords: "theming" is listed twice (§2)',
         );
     });
 
@@ -444,7 +444,7 @@ describe("search and sharing (§2, §3.2, §3.4, §5.1, v1.2)", () => {
         const notAnId = (value: string) =>
             `dockable/project.json:11: adapters: ${value} is not an id: lowercase letters, digits and dashes, like "vanilla" or "react" (§2)`;
         expect(problems()).toEqual([
-            "ui/project.json:59: adapters must list 1–12 adapters (§2)",
+            "ui/project.json:72: adapters must list 1–12 adapters (§2)",
             notAnId('"React"'),
             'dockable/project.json:11: adapters: "vanilla" is listed twice (§2)',
             notAnId("3"),
@@ -455,7 +455,7 @@ describe("search and sharing (§2, §3.2, §3.4, §5.1, v1.2)", () => {
             project.adapters = ["vanilla", "svelte"];
         });
         expect(problems()).toContain(
-            'ui/project.json:59: adapters: "react" is in frameworks but not in adapters (§2)',
+            'ui/project.json:72: adapters: "react" is in frameworks but not in adapters (§2)',
         );
     });
 
@@ -651,7 +651,7 @@ describe("the Create page (v1.6, §2, §3.3, §5.5)", () => {
 
     test("create: the shape, the lengths and the framework", () => {
         const at = (message: string) =>
-            `ui/project.json:22: create: ${message} (§2)`;
+            `ui/project.json:35: create: ${message} (§2)`;
         editJson<Record<string, unknown>>("ui/project.json", (project) => {
             project.create = "Create";
         });
@@ -662,7 +662,7 @@ describe("the Create page (v1.6, §2, §3.3, §5.5)", () => {
             project.create = {
                 title: "C".repeat(61),
                 description: "Too short.",
-                framework: "vue",
+                framework: "svelte",
                 href: "/create",
             };
         });
@@ -670,7 +670,7 @@ describe("the Create page (v1.6, §2, §3.3, §5.5)", () => {
             at('"href" is not a field: title, description and framework'),
             at("title is 61 characters: at most 60"),
             at("description is 10 characters: 50–160"),
-            at('framework "vue" is not in frameworks'),
+            at('framework "svelte" is not in frameworks'),
         ]);
         editJson<Record<string, unknown>>("ui/project.json", (project) => {
             project.create = {};
@@ -808,14 +808,14 @@ describe("frontmatter and config ↔ files (§3.1, §3.2)", () => {
         editJson<{ sections: { framework?: string }[] }>(
             "ui/docs/config.json",
             (config) => {
-                if (config.sections[0]) config.sections[0].framework = "vue";
+                if (config.sections[0]) config.sections[0].framework = "svelte";
             },
         );
         const line = readFileSync(path("ui/docs/config.json"), "utf-8")
             .split("\n")
-            .findIndex((text) => text.includes('"framework": "vue"'));
+            .findIndex((text) => text.includes('"framework": "svelte"'));
         expect(problems()).toEqual([
-            `ui/docs/config.json:${line + 1}: section "Getting Started": framework "vue" is not in project.json`,
+            `ui/docs/config.json:${line + 1}: section "Getting Started": framework "svelte" is not in project.json`,
         ]);
     });
 });
@@ -880,7 +880,7 @@ describe("project, manifests and examples.json (§2, §4, §5)", () => {
             project.contract = 0;
         });
         expect(problems()).toEqual([
-            "dockable/project.json:2: contract 0: www implements contract 1 (v1.9)",
+            "dockable/project.json:2: contract 0: www implements contract 1 (v1.10)",
         ]);
     });
 
@@ -1271,6 +1271,12 @@ describe("blocks (v1.9, §2, §3.3, §5.3, §5.6)", () => {
     type Example = { id: string; block?: unknown; [key: string]: unknown };
     const MANIFEST = "ui/embed/react/manifest.json";
     const BASE_MANIFEST = "ui/embed/react/base/manifest.json";
+    /** v1.10: ui's fixture embeds Vue and Angular too, with the same blocks */
+    const OTHER_MANIFESTS = [
+        "ui/embed/vue/manifest.json",
+        "ui/embed/angular/manifest.json",
+    ];
+    const ALL_MANIFESTS = [MANIFEST, BASE_MANIFEST, ...OTHER_MANIFESTS];
     const editBlocks = (edit: (blocks: Blocks) => void) =>
         editJson<{ blocks: Blocks }>("ui/project.json", (project) =>
             edit(project.blocks),
@@ -1289,7 +1295,7 @@ describe("blocks (v1.9, §2, §3.3, §5.3, §5.6)", () => {
         editJson<Record<string, unknown>>("ui/project.json", (project) => {
             delete project.blocks;
         });
-        for (const file of [MANIFEST, BASE_MANIFEST]) {
+        for (const file of ALL_MANIFESTS) {
             editExamples(file, (examples) => {
                 for (const example of examples) delete example.block;
             });
@@ -1390,7 +1396,7 @@ describe("blocks (v1.9, §2, §3.3, §5.3, §5.6)", () => {
     });
 
     test("blocks need a block example, and a block example needs blocks", () => {
-        for (const file of [MANIFEST, BASE_MANIFEST]) {
+        for (const file of ALL_MANIFESTS) {
             editExamples(file, (examples) => {
                 for (const example of examples) delete example.block;
             });
@@ -1400,11 +1406,10 @@ describe("blocks (v1.9, §2, §3.3, §5.3, §5.6)", () => {
         ]);
         rmSync(path(MANIFEST));
         cpSync(join(FIXTURES, "ui/embed/react/manifest.json"), path(MANIFEST));
-        rmSync(path(BASE_MANIFEST));
-        cpSync(
-            join(FIXTURES, "ui/embed/react/base/manifest.json"),
-            path(BASE_MANIFEST),
-        );
+        for (const file of [BASE_MANIFEST, ...OTHER_MANIFESTS]) {
+            rmSync(path(file));
+            cpSync(join(FIXTURES, file), path(file));
+        }
         editJson<Record<string, unknown>>("ui/project.json", (project) => {
             delete project.blocks;
         });
@@ -1414,7 +1419,7 @@ describe("blocks (v1.9, §2, §3.3, §5.3, §5.6)", () => {
     });
 
     test("a block: its shape, a declared category and a namespace-free item of r/", () => {
-        for (const file of [MANIFEST, BASE_MANIFEST]) {
+        for (const file of ALL_MANIFESTS) {
             editExamples(file, (examples) => {
                 const [login, dialog, settings] = examples.filter(
                     (example) => example.block,
@@ -1449,18 +1454,20 @@ describe("blocks (v1.9, §2, §3.3, §5.3, §5.6)", () => {
                     item: "login-page",
                 };
         });
-        editExamples(BASE_MANIFEST, (examples) => {
-            const login = examples.find(
-                (example) => example.id === "login-form",
-            );
-            if (login)
-                login.block = {
-                    category: "authentication",
-                    item: "login-page",
-                };
-        });
+        for (const file of [BASE_MANIFEST, ...OTHER_MANIFESTS]) {
+            editExamples(file, (examples) => {
+                const login = examples.find(
+                    (example) => example.id === "login-form",
+                );
+                if (login)
+                    login.block = {
+                        category: "authentication",
+                        item: "login-page",
+                    };
+            });
+        }
         expect(problems()).toContain(
-            `${MANIFEST}:${lineOf(MANIFEST, '"id": "login-form"')}: example "login-form": block item "login-page" is not in r/ or r/base/: the install command names it (§5.3, §7)`,
+            `${MANIFEST}:${lineOf(MANIFEST, '"id": "login-form"')}: example "login-form": block item "login-page" is not in r/ or r/base/ or r/vue/ or r/angular/: the install command names it (§5.3, §7)`,
         );
     });
 
@@ -1553,6 +1560,229 @@ describe("blocks (v1.9, §2, §3.3, §5.3, §5.6)", () => {
     });
 });
 
+describe("a registry per framework (v1.10, §2, §7)", () => {
+    // ui's fixture declares registry.frameworks: react (r/, with the two bases), vue (r/vue/) and
+    // angular (r/angular/), each embedded at embed/<framework>/ (the bases are React's only)
+    type Frameworks = Record<string, unknown>;
+    const editFrameworks = (edit: (frameworks: Frameworks) => void) =>
+        editJson<{ registry: { frameworks: Frameworks } }>(
+            "ui/project.json",
+            (project) => edit(project.registry.frameworks),
+        );
+    const removeItem = (tree: string, name: string) => {
+        rmSync(path(`ui/r/${tree}/${name}.json`));
+        editJson<{ items: { name: string }[] }>(
+            `ui/r/${tree}/index.json`,
+            (index) => {
+                index.items = index.items.filter((item) => item.name !== name);
+            },
+        );
+    };
+
+    test("the fixture's three framework registries are valid", () => {
+        expect(problems()).toEqual([]);
+    });
+
+    test("a v1.9 export, with one registry, stays valid", () => {
+        editJson<Record<string, unknown>>("ui/project.json", (project) => {
+            project.frameworks = ["react"];
+            project.registry = { namespace: "@fragiola" };
+        });
+        for (const tree of ["vue", "angular"]) {
+            rmSync(path(`ui/r/${tree}`), { recursive: true });
+            rmSync(path(`ui/embed/${tree}`), { recursive: true });
+        }
+        expect(problems()).toEqual([]);
+    });
+
+    test("registry.frameworks: frameworks of the project, each { command }", () => {
+        editFrameworks((frameworks) => {
+            frameworks.svelte = { command: "npx sv@latest add {name}" };
+            frameworks.vue = { command: "npx shadcn-vue@latest add", url: 1 };
+        });
+        const found = problems();
+        expect(found).toEqual(
+            expect.arrayContaining([
+                expect.stringMatching(
+                    /^ui\/project\.json:\d+: registry\.frameworks: "svelte" is not in frameworks/,
+                ),
+                expect.stringMatching(
+                    /registry\.frameworks: "vue" is \{.*\}, not \{ "command" \}/,
+                ),
+            ]),
+        );
+    });
+
+    test("an install command: npx, {name} once, no other placeholder", () => {
+        editFrameworks((frameworks) => {
+            frameworks.vue = { command: "shadcn-vue add {namespace}/{name}" };
+            frameworks.angular = { command: "npx fragiola@latest add {item}" };
+        });
+        const found = problems();
+        expect(found).toEqual(
+            expect.arrayContaining([
+                expect.stringMatching(
+                    /registry\.frameworks: "vue"'s command "shadcn-vue add \{namespace\}\/\{name\}" is not an npx command/,
+                ),
+                expect.stringMatching(
+                    /registry\.frameworks: "angular"'s command .* names \{name\} 0 times, not once/,
+                ),
+            ]),
+        );
+    });
+
+    test("registry.frameworks that is not an object", () => {
+        editJson<{ registry: Record<string, unknown> }>(
+            "ui/project.json",
+            (project) => {
+                project.registry.frameworks = ["react", "vue"];
+            },
+        );
+        expect(problems()).toContainEqual(
+            expect.stringMatching(/registry\.frameworks is \["react","vue"\]/),
+        );
+    });
+
+    test("a framework's folder may not be a base's", () => {
+        editJson<{ bases: { name: string }[] }>(
+            "ui/project.json",
+            (project) => {
+                const base = project.bases[1];
+                if (base) base.name = "vue";
+            },
+        );
+        expect(problems()).toContainEqual(
+            expect.stringMatching(
+                /registry\.frameworks: "vue" is also a base's name: both would be r\/vue\//,
+            ),
+        );
+    });
+
+    test("a framework's folder may not be another project's base", () => {
+        const read = (
+            slug: string,
+            trees: Partial<
+                Pick<ExportRead, "baseRegistries" | "frameworkRegistries">
+            >,
+        ): ExportRead => ({
+            slug,
+            dir,
+            manifests: new Map(),
+            registry: new Map(),
+            baseRegistries: new Map(),
+            frameworkRegistries: new Map(),
+            problems: [],
+            ...trees,
+        });
+        const found = validateSite([
+            read("one", { baseRegistries: new Map([["vue", new Map()]]) }),
+            read("two", {
+                frameworkRegistries: new Map([["vue", new Map()]]),
+            }),
+        ]).map((problem) => formatProblem(problem.slug, problem));
+        expect(found).toContain(
+            'two/project.json: registry.frameworks: "vue" is a base of "one": both would be /r/vue/ (§7)',
+        );
+    });
+
+    test("a base's framework is the registry's first", () => {
+        editJson<{ bases: Record<string, unknown>[] }>(
+            "ui/project.json",
+            (project) => {
+                for (const base of project.bases) base.framework = "vue";
+            },
+        );
+        expect(problems()).toContainEqual(
+            expect.stringMatching(
+                /bases: "primitives"'s framework "vue" is not the registry's first framework, "react"/,
+            ),
+        );
+    });
+
+    test("a missing framework registry fails, naming the framework", () => {
+        rmSync(path("ui/r/angular"), { recursive: true });
+        expect(problems()).toContain("ui/r/angular/index.json: is missing");
+    });
+
+    test("an item missing from a framework fails, naming the framework and the item", () => {
+        removeItem("vue", "clickable");
+        expect(problems()).toContainEqual(
+            expect.stringMatching(
+                /^ui\/r\/vue\/index\.json: the framework "vue" has other items than r\/index\.json \(missing: clickable\): every framework ships the same names/,
+            ),
+        );
+    });
+
+    test("an item listed twice in a framework", () => {
+        editJson<{ items: { name: string }[] }>(
+            "ui/r/vue/index.json",
+            (index) => {
+                const first = index.items[0];
+                if (first) index.items.push(first);
+            },
+        );
+        expect(problems()).toContainEqual(
+            expect.stringMatching(
+                /^ui\/r\/vue\/index\.json:\d+: item "[a-z-]+" is listed twice/,
+            ),
+        );
+    });
+
+    test("a block's item exists in every framework's registry", () => {
+        removeItem("angular", "login-form");
+        expect(problems()).toContainEqual(
+            expect.stringMatching(
+                /^ui\/embed\/react\/manifest\.json:\d+: example "login-form": block item "login-form" is not in r\/angular\//,
+            ),
+        );
+    });
+
+    test("every framework declares the same blocks", () => {
+        editJson<{ examples: { id: string; block?: unknown }[] }>(
+            "ui/embed/vue/manifest.json",
+            (manifest) => {
+                for (const example of manifest.examples) delete example.block;
+            },
+        );
+        expect(problems()).toContainEqual(
+            expect.stringMatching(
+                /^ui\/embed\/vue\/manifest\.json:\d+: example "[a-z-]+": a block in the project's other frameworks, but not here/,
+            ),
+        );
+    });
+
+    test("the bases are the first framework's: no base embed app in the others", () => {
+        // nothing at embed/vue/base/ or embed/angular/base/, and still valid
+        expect(problems()).toEqual([]);
+    });
+
+    test("two projects exporting the same item in the same framework fail the build", () => {
+        cpSync(path("ui/r"), path("dockable/r"), { recursive: true });
+        rmSync(path("dockable/r/base"), { recursive: true });
+        rmSync(path("dockable/r/angular"), { recursive: true });
+        editJson<Record<string, unknown>>(
+            "dockable/project.json",
+            (project) => {
+                project.registry = {
+                    namespace: "@fragiola",
+                    frameworks: {
+                        react: {
+                            command: "npx shadcn@latest add {namespace}/{name}",
+                        },
+                        vue: {
+                            command:
+                                "npx shadcn-vue@latest add {namespace}/{name}",
+                        },
+                    },
+                };
+            },
+        );
+        expect(problems()).toContain(
+            'dockable/r/vue/cn.json: registry item "cn" of the framework "vue" is exported by both "ui" and "dockable": /r/vue/ is shared by every project (§7)',
+        );
+    });
+});
+
 test.each(["agents", "llms.txt", "ai", "mcp", "skills", "r", "brand"])(
     "the slug %s is reserved by the site",
     (slug) => {
@@ -1562,6 +1792,7 @@ test.each(["agents", "llms.txt", "ai", "mcp", "skills", "r", "brand"])(
             manifests: new Map(),
             registry: new Map(),
             baseRegistries: new Map(),
+            frameworkRegistries: new Map(),
             problems: [],
         };
         expect(

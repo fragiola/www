@@ -1,0 +1,15 @@
+{
+    "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+    "name": "checkbox",
+    "type": "registry:ui",
+    "title": "Checkbox",
+    "description": "A checkable box. Uses the choice family's root (the box) and indicator (the check icon). Base UI's Checkbox provides checked/unchecked/indeterminate states, keyboard and aria.",
+    "registryDependencies": ["@fragiola/choice", "@fragiola/field"],
+    "files": [
+        {
+            "path": "registry/vue/checkbox.vue",
+            "type": "registry:ui",
+            "content": "// checkbox for Vue (fixture)\n"
+        }
+    ]
+}

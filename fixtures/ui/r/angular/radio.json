@@ -1,0 +1,15 @@
+{
+    "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+    "name": "radio",
+    "type": "registry:ui",
+    "title": "Radio + RadioGroup",
+    "description": "A checkable circle. Uses the choice family's root (the circle, rounded-full) and indicator (a filled dot). RadioGroup provides the group behaviour and keyboard navigation.",
+    "registryDependencies": ["@fragiola/choice", "@fragiola/field"],
+    "files": [
+        {
+            "path": "registry/angular/radio.ts",
+            "type": "registry:ui",
+            "content": "// radio for Angular (fixture)\n"
+        }
+    ]
+}

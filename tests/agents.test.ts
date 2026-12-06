@@ -64,6 +64,30 @@ function checkIndex(index: unknown): string[] {
             problems.push("registry.item: no {name}");
         }
         is(registry.componentsJson, "object", "registry.componentsJson");
+        // optional (v1.10 of the site contract): the registry's frameworks
+        if (
+            registry.frameworks !== undefined &&
+            is(registry.frameworks, "array", "registry.frameworks")
+        ) {
+            for (const [i, entry] of (
+                registry.frameworks as Record<string, unknown>[]
+            ).entries()) {
+                const at = `registry.frameworks[${i}]`;
+                for (const key of ["framework", "index", "item", "command"]) {
+                    is(entry[key], "string", `${at}.${key}`);
+                }
+                is(entry.default, "boolean", `${at}.default`);
+                if (!String(entry.item).includes("{name}")) {
+                    problems.push(`${at}.item: no {name}`);
+                }
+                if (!String(entry.command).includes("{name}")) {
+                    problems.push(`${at}.command: no {name}`);
+                }
+                if (entry.componentsJson !== undefined) {
+                    is(entry.componentsJson, "object", `${at}.componentsJson`);
+                }
+            }
+        }
     }
     if (!is(root.projects, "array", "projects")) return problems;
     for (const [i, raw] of (
@@ -148,6 +172,26 @@ function checkIndex(index: unknown): string[] {
             }
             if (component.docs !== null)
                 is(component.docs, "string", `${at}.components.docs`);
+            // optional (v1.10 of the site contract): the install by framework
+            if (
+                component.install !== undefined &&
+                is(component.install, "object", `${at}.components.install`)
+            ) {
+                for (const [framework, install] of Object.entries(
+                    component.install as Record<
+                        string,
+                        Record<string, unknown>
+                    >,
+                )) {
+                    for (const key of ["command", "item"]) {
+                        is(
+                            install?.[key],
+                            "string",
+                            `${at}.components.install.${framework}.${key}`,
+                        );
+                    }
+                }
+            }
         }
     }
     return problems;
@@ -236,7 +280,116 @@ describe("the agent index", () => {
                     },
                 },
             ],
+            // v1.10: ui's fixture publishes its registry in three frameworks, React first
+            frameworks: [
+                {
+                    framework: "react",
+                    default: true,
+                    index: "/r/index.json",
+                    item: "/r/{name}.json",
+                    command: "npx shadcn@latest add @fragiola/{name}",
+                },
+                {
+                    framework: "vue",
+                    default: false,
+                    index: "/r/vue/index.json",
+                    item: "/r/vue/{name}.json",
+                    command: "npx shadcn-vue@latest add @fragiola/{name}",
+                    componentsJson: {
+                        "@fragiola": {
+                            url: "https://fragiola.com/r/vue/{name}.json",
+                        },
+                    },
+                },
+                {
+                    framework: "angular",
+                    default: false,
+                    index: "/r/angular/index.json",
+                    item: "/r/angular/{name}.json",
+                    command: "npx fragiola@latest add {name}",
+                },
+            ],
         });
+    });
+
+    test("lists each component's install command and item by framework (v1.10)", () => {
+        const { index } = build();
+        const ui = index.projects.find((project) => project.slug === "ui");
+        expect(
+            ui?.components.find((component) => component.name === "clickable")
+                ?.install,
+        ).toEqual({
+            react: {
+                command: "npx shadcn@latest add @fragiola/clickable",
+                item: "/r/clickable.json",
+            },
+            vue: {
+                command: "npx shadcn-vue@latest add @fragiola/clickable",
+                item: "/r/vue/clickable.json",
+            },
+            angular: {
+                command: "npx fragiola@latest add clickable",
+                item: "/r/angular/clickable.json",
+            },
+        });
+    });
+
+    test("a registry without frameworks has no per-framework fields (v1.9)", () => {
+        const copy = mkdtempSync(join(tmpdir(), "www-agents-"));
+        try {
+            cpSync(FIXTURES, copy, { recursive: true });
+            const file = join(copy, "ui", "project.json");
+            const project = JSON.parse(readFileSync(file, "utf8"));
+            project.registry = { namespace: "@fragiola" };
+            writeFileSync(file, JSON.stringify(project));
+            const { index, files } = build(copy);
+            expect(index.registry?.frameworks).toBeUndefined();
+            const ui = index.projects.find((entry) => entry.slug === "ui");
+            expect(
+                ui?.components.some(
+                    (component) => component.install !== undefined,
+                ),
+            ).toBe(false);
+            expect(
+                files.find((entry) => entry.path === "/llms.txt")?.content,
+            ).toContain(
+                "`npx shadcn@latest add @fragiola/<name>` after adding the registry to components.json. The project",
+            );
+        } finally {
+            rmSync(copy, { recursive: true, force: true });
+        }
+    });
+
+    test("renders <InstallCommand> with a framework's command (v1.10)", () => {
+        const page = [
+            "---",
+            "title: Button",
+            "---",
+            "",
+            '<InstallCommand item="button" />',
+        ].join("\n");
+        expect(
+            pageMarkdown(
+                page,
+                "ui",
+                SITE_URL,
+                "@fragiola",
+                new Map(),
+                "vue",
+                "npx shadcn-vue@latest add {namespace}/{name}",
+            ),
+        ).toContain("```bash\nnpx shadcn-vue@latest add @fragiola/button\n```");
+        expect(
+            pageMarkdown(
+                page,
+                "ui",
+                SITE_URL,
+                "@fragiola",
+                new Map(),
+                "angular",
+                "npx fragiola@latest add {name}",
+            ),
+        ).toContain("```bash\nnpx fragiola@latest add button\n```");
     });
 
     test("lists every docs page, in sidebar order, each with its Markdown file", () => {
@@ -624,6 +777,10 @@ describe("the Blocks pages (v1.9)", () => {
                 "```bash",
                 "npx shadcn@latest add @fragiola/settings-panel",
                 "```",
+                "",
+                "In vue: `npx shadcn-vue@latest add @fragiola/settings-panel`",
+                "",
+                "In angular: `npx fragiola@latest add settings-panel`",
                 "",
                 "[Preview and code](https://fragiola.com/ui/blocks/settings/#settings-panel)",
                 "",

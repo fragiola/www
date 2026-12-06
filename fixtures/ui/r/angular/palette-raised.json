@@ -1,0 +1,15 @@
+{
+    "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+    "name": "palette-raised",
+    "type": "registry:file",
+    "title": "Raised palette",
+    "description": "Elevated surface (card, popover, dialog). Both themes, all six roles.",
+    "registryDependencies": ["@fragiola/theme"],
+    "files": [
+        {
+            "path": "registry/angular/palette-raised.ts",
+            "type": "registry:file",
+            "content": "// palette-raised for Angular (fixture)\n"
+        }
+    ]
+}

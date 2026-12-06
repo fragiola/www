@@ -25,6 +25,10 @@ import {
     useFramework,
     useProjectFrameworks,
 } from "@/components/framework";
+import {
+    FrameworkRegistryNote,
+    pickInstall,
+} from "@/components/framework-install";
 import { useFullscreen } from "@/components/fullscreen";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 import { cn } from "@/lib/cn";
@@ -146,6 +150,8 @@ export function BlockViewer({
     const [row, rowWidth] = useWidth<HTMLDivElement>();
 
     const variant = block.variants[framework];
+    // v1.10: the chosen framework's install command, else the registry's first framework's
+    const install = pickInstall(block.install, framework)?.command ?? "";
     const theme = exampleTheme(themes, scheme, picked);
     const selectedTheme = themes.find((t) => t.name === theme);
     // the widest the preview can be: the row, less the handle
@@ -273,21 +279,24 @@ export function BlockViewer({
                     type="button"
                     data-testid="copy-install"
                     data-copied={copied ? "" : undefined}
-                    aria-label={copied ? "Copied" : `Copy “${block.install}”`}
+                    aria-label={copied ? "Copied" : `Copy “${install}”`}
                     className={cn(
                         toolButton,
                         "min-w-0 max-w-full border border-palette-line font-mono text-xs",
                     )}
-                    onClick={() => copy(block.install)}
+                    onClick={() => copy(install)}
                 >
                     {copied ? (
                         <Check aria-hidden className="size-3.5 shrink-0" />
                     ) : (
                         <Copy aria-hidden className="size-3.5 shrink-0" />
                     )}
-                    <span className="truncate">{block.install}</span>
+                    <span className="truncate">{install}</span>
                 </button>
             </div>
+            <FrameworkRegistryNote
+                option={pickInstall(block.install, framework)}
+            />
             <BaseRegistryNote namespace={namespace} site={site} />
 
             <div

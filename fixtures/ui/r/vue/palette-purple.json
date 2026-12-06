@@ -1,0 +1,15 @@
+{
+    "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+    "name": "palette-purple",
+    "type": "registry:file",
+    "title": "Purple palette",
+    "description": "Chromatic palette, hue ~300. Both themes, all six roles.",
+    "registryDependencies": ["@fragiola/theme"],
+    "files": [
+        {
+            "path": "registry/vue/palette-purple.vue",
+            "type": "registry:file",
+            "content": "// palette-purple for Vue (fixture)\n"
+        }
+    ]
+}

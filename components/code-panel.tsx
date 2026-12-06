@@ -6,6 +6,7 @@ import { type CSSProperties, useEffect, useId, useRef, useState } from "react";
 import { useBase } from "@/components/base";
 import { cn } from "@/lib/cn";
 import { type CodeFile, loadExampleCode, loadThemeFiles } from "@/lib/code";
+import { frameworkName } from "@/lib/frameworks";
 
 // The code panel (ported from dockable's docs, components/site/code-panel.tsx): one tab per file
 // of the example, verbatim (§6), the selected theme's CSS last, a copy button per file, "Copy
@@ -207,6 +208,7 @@ export function CodePanel({
     id,
     theme,
     setup,
+    setupRegistries,
     onClose,
     tree = false,
 }: {
@@ -216,6 +218,8 @@ export function CodePanel({
     /** the selected example theme: its CSS is the last file (the gallery) */
     theme?: string;
     setup: string;
+    /** v1.10: the components.json entries the setup needs in this framework (§7) */
+    setupRegistries?: Record<string, { url: string }>;
     onClose?: () => void;
     /** a file tree beside the file view when there is more than one file (the Blocks page) */
     tree?: boolean;
@@ -318,6 +322,10 @@ export function CodePanel({
                     >
                         {setup}
                     </code>
+                    <FrameworkSetupNote
+                        framework={framework}
+                        registries={setupRegistries}
+                    />
                     <BaseSetupNote setup={setup} />
                 </div>
             ) : null}
@@ -378,6 +386,40 @@ export function CodePanel({
                 </>
             )}
         </div>
+    );
+}
+
+/**
+ * In a framework other than its registry's first (v1.10, §7): where the setup's registry items
+ * come from, the components.json URL of that framework's registry.
+ */
+function FrameworkSetupNote({
+    framework,
+    registries = {},
+}: {
+    framework: string;
+    registries?: Record<string, { url: string }>;
+}) {
+    const entries = Object.entries(registries);
+    if (entries.length === 0) return null;
+    return (
+        <p
+            data-testid="framework-setup-note"
+            data-framework={framework}
+            className="mt-1.5"
+        >
+            {`In ${frameworkName(framework)}, point `}
+            {entries.map(([namespace, { url }], index) => (
+                <span key={namespace}>
+                    {index > 0 ? " and " : ""}
+                    {`${namespace} at `}
+                    <code className="font-mono text-palette-contrast">
+                        {url}
+                    </code>
+                </span>
+            ))}
+            {" in components.json."}
+        </p>
     );
 }
 

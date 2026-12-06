@@ -1,0 +1,15 @@
+{
+    "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+    "name": "avatar",
+    "type": "registry:ui",
+    "title": "Avatar",
+    "description": "A profile picture with a fallback. Uses Base UI primitive for the loading-status state machine. No family — just palette roles and layout. Size is controlled by the consumer via className (default size-10).",
+    "registryDependencies": ["@fragiola/theme", "@fragiola/cn"],
+    "files": [
+        {
+            "path": "registry/vue/avatar.vue",
+            "type": "registry:ui",
+            "content": "// avatar for Vue (fixture)\n"
+        }
+    ]
+}

@@ -7,18 +7,20 @@
 //                               references, levels and themes, registry namespacing, and
 //                               v1.2's search and sharing rules (lengths, keywords, the
 //                               landing's title, headings, images, noindex embeds), v1.5's
-//                               adapters, v1.6's Create page, v1.8's bases and v1.9's blocks
-//   validateSite(exports)       across exports: slugs, registry duplicates (per base), the registry items
-//                               the examples name
+//                               adapters, v1.6's Create page, v1.8's bases, v1.9's blocks and
+//                               v1.10's registry per framework
+//   validateSite(exports)       across exports: slugs, registry duplicates (per base and per
+//                               framework), the registry items the examples name
 //
 // Node only (reads the file system); run by the scripts before `next build`.
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
-import { extraBases } from "./bases.ts";
+import { basesFramework, extraBases } from "./bases.ts";
 import { isSidebarIcon } from "./icons.ts";
 import { parseLink } from "./links.ts";
 import { type PageScan, type PropValue, scanPage, type Tag } from "./mdx.ts";
+import { extraFrameworks } from "./registry-frameworks.ts";
 import {
     ACTION_ICONS,
     ACTION_VARIANTS,
@@ -55,6 +57,11 @@ export interface ExportRead {
     registry: Map<string, RegistryItem>;
     /** v1.8: each non-default base's registry items (r/<base>/index.json), by base, then name */
     baseRegistries: Map<string, Map<string, RegistryItem>>;
+    /**
+     * v1.10: each framework's registry items but the first's (r/<framework>/index.json), by
+     * framework, then name
+     */
+    frameworkRegistries: Map<string, Map<string, RegistryItem>>;
     problems: Problem[];
 }
 
@@ -323,6 +330,7 @@ interface Context {
     exampleIds: Map<string, string[]>;
     registry: Map<string, RegistryItem>;
     baseRegistries: Map<string, Map<string, RegistryItem>>;
+    frameworkRegistries: Map<string, Map<string, RegistryItem>>;
     pages: Map<string, PageScan>;
     /** v1.9: the block examples (a manifest `block`), by id, as the first framework declares them */
     blocks: Map<string, ManifestBlock>;
@@ -430,7 +438,126 @@ function checkProject(
             message: `registry.namespace must look like "@name" (got ${JSON.stringify(info.registry?.namespace)})`,
         });
     }
+    if (isObject(info.registry) && info.registry.frameworks !== undefined) {
+        checkRegistryFrameworks(project, problems);
+    }
+    if (Array.isArray(info.bases)) checkBasesFramework(project, problems);
     return info;
+}
+
+/** The placeholders an install command may hold (v1.10, §7). */
+const COMMAND_PLACEHOLDER = /\{([^{}]*)\}/g;
+
+/**
+ * `registry.frameworks` (v1.10, §2, §7): 1–12 frameworks of `frameworks`, in order (the first at
+ * `r/`), each `{ command }`: an `npx` command of single-space-separated words with `{name}`
+ * exactly once and no placeholder but `{name}` and `{namespace}`. A framework's folder,
+ * `r/<framework>/`, may not be a base's.
+ */
+function checkRegistryFrameworks(
+    project: JsonFile<ProjectInfo>,
+    problems: Problem[],
+) {
+    const file = "project.json";
+    const info = project.value;
+    const frameworks: unknown = info.registry?.frameworks;
+    const line = project.lineOf("frameworks", undefined);
+    const at = (name: string) =>
+        project.lineOf(name) ?? project.lineOf("registry") ?? line;
+    if (!isObject(frameworks) || Array.isArray(frameworks)) {
+        problems.push({
+            file,
+            line: project.lineOf("registry"),
+            message: `registry.frameworks is ${JSON.stringify(frameworks)}: an object of { "<framework>": { "command" } } (§7)`,
+        });
+        return;
+    }
+    const entries = Object.entries(frameworks);
+    if (entries.length < 1 || entries.length > 12) {
+        problems.push({
+            file,
+            line: project.lineOf("registry"),
+            message: `registry.frameworks lists ${entries.length} frameworks: 1–12 (§7)`,
+        });
+    }
+    const baseNames = new Set(
+        (Array.isArray(info.bases) ? info.bases : []).flatMap((base) =>
+            isObject(base) && isString(base.name) ? [base.name] : [],
+        ),
+    );
+    for (const [framework, entry] of entries) {
+        if (!info.frameworks.includes(framework)) {
+            problems.push({
+                file,
+                line: at(framework),
+                message: `registry.frameworks: "${framework}" is not in frameworks: a registry framework has its embed app and docs (§7)`,
+            });
+        }
+        if (baseNames.has(framework)) {
+            problems.push({
+                file,
+                line: at(framework),
+                message: `registry.frameworks: "${framework}" is also a base's name: both would be r/${framework}/ (§7)`,
+            });
+        }
+        if (
+            !isObject(entry) ||
+            !isString(entry.command) ||
+            Object.keys(entry).some((key) => key !== "command")
+        ) {
+            problems.push({
+                file,
+                line: at(framework),
+                message: `registry.frameworks: "${framework}" is ${JSON.stringify(entry)}, not { "command" } (§7)`,
+            });
+            continue;
+        }
+        const command = entry.command;
+        const placeholders = [...command.matchAll(COMMAND_PLACEHOLDER)].map(
+            (match) => match[1] ?? "",
+        );
+        const unknown = placeholders.filter(
+            (name) => name !== "name" && name !== "namespace",
+        );
+        const names = placeholders.filter((name) => name === "name").length;
+        const problem = !/^npx \S+( \S+)+$/.test(command)
+            ? "is not an npx command of words separated by single spaces"
+            : names !== 1
+              ? `names {name} ${names} times, not once`
+              : unknown.length > 0
+                ? `has ${unknown.map((name) => `{${name}}`).join(", ")}: only {name} and {namespace} are replaced`
+                : undefined;
+        if (problem) {
+            problems.push({
+                file,
+                line: project.lineOf("command", command) ?? at(framework),
+                message: `registry.frameworks: "${framework}"'s command "${command}" ${problem} (§7)`,
+            });
+        }
+    }
+}
+
+/**
+ * `bases[].framework` (v1.10, §2): when given, the registry's first framework (the bases'
+ * registries are `r/<base>/`, beside its `r/`).
+ */
+function checkBasesFramework(
+    project: JsonFile<ProjectInfo>,
+    problems: Problem[],
+) {
+    const expected = basesFramework(project.value);
+    for (const base of project.value.bases ?? []) {
+        if (!isObject(base) || base.framework === undefined) continue;
+        if (base.framework !== expected) {
+            problems.push({
+                file: "project.json",
+                line:
+                    project.lineOf("framework", String(base.framework)) ??
+                    project.lineOf("bases"),
+                message: `bases: "${String(base.name)}"'s framework ${JSON.stringify(base.framework)} is not the registry's first framework, "${expected}": the bases are its (§2)`,
+            });
+        }
+    }
 }
 
 /** Names a base may not take: a folder its default base's embed app or registry already holds. */
@@ -1139,6 +1266,14 @@ function checkBlocks(context: Context) {
                         ? []
                         : [`r/${base.name}/`],
                 ),
+                // v1.10: and in every framework's registry
+                ...extraFrameworks(project).flatMap(({ framework }) =>
+                    (context.frameworkRegistries
+                        .get(framework)
+                        ?.has(block.item) ?? true)
+                        ? []
+                        : [`r/${framework}/`],
+                ),
             ];
             if (missing.length > 0) {
                 problems.push({
@@ -1154,10 +1289,12 @@ function checkBlocks(context: Context) {
 /**
  * A non-default base's embed app (v1.8, §5.6): `embed/<framework>/<base>/`, built with its own
  * base path, with a manifest of the same examples as the default base's (the code readers see is
- * the same on every base; www reads the default base's manifest only).
+ * the same on every base; www reads the default base's manifest only). v1.10: in the bases'
+ * framework only.
  */
 function checkBaseEmbeds(context: Context, framework: string) {
     const { dir, slug, problems, project } = context;
+    if (framework !== basesFramework(project)) return;
     const ids = new Set(
         context.manifests.get(framework)?.examples.map((example) => example.id),
     );
@@ -1377,70 +1514,112 @@ function checkRegistryFiles(
 }
 
 /**
- * A non-default base's registry (v1.8, §7): `r/<base>/index.json` and an item file per entry,
- * the same item names as the default base's `r/` (readers switch base by URL, the names stay),
- * every registryDependencies entry namespaced.
+ * A registry beside `r/` (§7): `<root>/index.json` and an item file per entry, the same item
+ * names as `r/index.json` (readers switch base or framework by URL, the names stay), every
+ * registryDependencies entry namespaced. `what` names it in the messages (`the base "base"`,
+ * `the framework "vue"`). Undefined when its index cannot be read.
  */
-function checkBaseRegistries(context: Context) {
+function readRegistryTree(
+    context: Context,
+    root: string,
+    what: string,
+    every: string,
+): Map<string, RegistryItem> | undefined {
     const { dir, problems, project } = context;
-    if (!project.registry) return;
-    for (const base of extraBases(project)) {
-        const root = `r/${base.name}`;
-        const index = readJsonFile<RegistryIndex>(
-            dir,
-            `${root}/index.json`,
-            problems,
-        );
-        if (!index) continue;
-        if (!Array.isArray(index.value.items)) {
+    const namespace = project.registry?.namespace;
+    const index = readJsonFile<RegistryIndex>(
+        dir,
+        `${root}/index.json`,
+        problems,
+    );
+    if (!index) return undefined;
+    if (!Array.isArray(index.value.items)) {
+        problems.push({
+            file: `${root}/index.json`,
+            message: "needs an items array",
+        });
+        return undefined;
+    }
+    const items = new Map<string, RegistryItem>();
+    for (const item of index.value.items) {
+        const line = index.lineOf("name", item.name);
+        if (isString(item.name) && items.has(item.name)) {
             problems.push({
                 file: `${root}/index.json`,
-                message: "needs an items array",
+                line,
+                message: `item "${item.name}" is listed twice`,
             });
-            continue;
         }
-        const items = new Map<string, RegistryItem>();
-        for (const item of index.value.items) {
-            const file = `${root}/${item.name}.json`;
-            const full = isString(item.name)
-                ? readJsonFile<RegistryItem>(dir, file, problems)
-                : undefined;
-            if (!full) continue;
-            if (full.value.name !== item.name) {
+        const file = `${root}/${item.name}.json`;
+        const full = isString(item.name)
+            ? readJsonFile<RegistryItem>(dir, file, problems)
+            : undefined;
+        if (!full) continue;
+        if (full.value.name !== item.name) {
+            problems.push({
+                file,
+                line: full.lineOf("name"),
+                message: `name "${full.value.name}", but ${root}/index.json lists it as "${item.name}"`,
+            });
+        }
+        for (const dependency of full.value.registryDependencies ?? []) {
+            if (
+                !/^@[a-z0-9][a-z0-9-]*\/[^/\s]+$/.test(dependency) &&
+                !/^https?:\/\//.test(dependency)
+            ) {
                 problems.push({
                     file,
-                    line: full.lineOf("name"),
-                    message: `name "${full.value.name}", but ${root}/index.json lists it as "${item.name}"`,
+                    line: full.lineOf("registryDependencies"),
+                    message: `registryDependencies "${dependency}" is bare: write "${namespace}/${dependency}" or a full URL (§7)`,
                 });
             }
-            for (const dependency of full.value.registryDependencies ?? []) {
-                if (
-                    !/^@[a-z0-9][a-z0-9-]*\/[^/\s]+$/.test(dependency) &&
-                    !/^https?:\/\//.test(dependency)
-                ) {
-                    problems.push({
-                        file,
-                        line: full.lineOf("registryDependencies"),
-                        message: `registryDependencies "${dependency}" is bare: write "${project.registry.namespace}/${dependency}" or a full URL (§7)`,
-                    });
-                }
-            }
-            checkRegistryFiles(problems, file, full);
-            items.set(item.name, full.value);
         }
-        const missing = [...context.registry.keys()].filter(
-            (name) => !items.has(name),
+        checkRegistryFiles(problems, file, full);
+        items.set(item.name, full.value);
+    }
+    const missing = [...context.registry.keys()].filter(
+        (name) => !items.has(name),
+    );
+    const extra = [...items.keys()].filter(
+        (name) => !context.registry.has(name),
+    );
+    if (missing.length > 0 || extra.length > 0) {
+        problems.push({
+            file: `${root}/index.json`,
+            message: `${what} has other items than r/index.json${missing.length ? ` (missing: ${missing.join(", ")})` : ""}${extra.length ? ` (extra: ${extra.join(", ")})` : ""}: ${every} ships the same names (§7)`,
+        });
+    }
+    return items;
+}
+
+/** A non-default base's registry (v1.8, §7): `r/<base>/`, the same names as `r/`. */
+function checkBaseRegistries(context: Context) {
+    if (!context.project.registry) return;
+    for (const base of extraBases(context.project)) {
+        const items = readRegistryTree(
+            context,
+            `r/${base.name}`,
+            `the base "${base.name}"`,
+            "every base",
         );
-        const extra = [...items.keys()].filter(
-            (name) => !context.registry.has(name),
+        if (items) context.baseRegistries.set(base.name, items);
+    }
+}
+
+/**
+ * A framework's registry but the first's (v1.10, §7): `r/<framework>/`, the same names as `r/`
+ * (the first framework's).
+ */
+function checkFrameworkRegistries(context: Context) {
+    if (!context.project.registry) return;
+    for (const { framework } of extraFrameworks(context.project)) {
+        const items = readRegistryTree(
+            context,
+            `r/${framework}`,
+            `the framework "${framework}"`,
+            "every framework",
         );
-        if (missing.length > 0 || extra.length > 0) {
-            problems.push({
-                file: `${root}/index.json`,
-                message: `the base "${base.name}" has other items than r/index.json${missing.length ? ` (missing: ${missing.join(", ")})` : ""}${extra.length ? ` (extra: ${extra.join(", ")})` : ""}: every base ships the same names (§7)`,
-            });
-        }
-        context.baseRegistries.set(base.name, items);
+        if (items) context.frameworkRegistries.set(framework, items);
     }
 }
 
@@ -2236,6 +2415,7 @@ export function validateExport(dir: string, slug: string): ExportRead {
         manifests: new Map(),
         registry: new Map(),
         baseRegistries: new Map(),
+        frameworkRegistries: new Map(),
         problems,
     };
     if (!existsSync(dir)) {
@@ -2260,6 +2440,7 @@ export function validateExport(dir: string, slug: string): ExportRead {
         exampleIds: new Map(),
         registry: read.registry,
         baseRegistries: read.baseRegistries,
+        frameworkRegistries: read.frameworkRegistries,
         pages: new Map(),
         blocks: new Map(),
         lines: new Map([["project.json", projectFile.lineOf]]),
@@ -2289,6 +2470,7 @@ export function validateExport(dir: string, slug: string): ExportRead {
     }
     checkRegistry(context);
     checkBaseRegistries(context);
+    checkFrameworkRegistries(context);
     checkBlocks(context);
 
     if (!existsSync(join(dir, "docs"))) {
@@ -2333,6 +2515,7 @@ export function validateDocsSpace(
         exampleIds: new Map(),
         registry: new Map(),
         baseRegistries: new Map(),
+        frameworkRegistries: new Map(),
         pages: new Map(),
         blocks: new Map(),
         lines: new Map(),
@@ -2376,21 +2559,50 @@ export function validateSite(exports: ExportRead[]): SiteProblem[] {
             }
         }
     }
-    // v1.8: a base's tree, /r/<base>/, is shared by every project that has that base
-    const baseOwners = new Map<string, ExportRead>();
+    // v1.8: a base's tree, /r/<base>/, is shared by every project that has that base; v1.10: a
+    // framework's, /r/<framework>/, by every project with a registry in that framework
+    const treeOwners = new Map<string, ExportRead>();
+    // one folder, one kind: /r/<name>/ is a base's or a framework's, never both
+    const baseFolders = new Map<string, string>();
     for (const read of exports) {
-        for (const [base, items] of read.baseRegistries) {
+        for (const base of read.baseRegistries.keys()) {
+            if (!baseFolders.has(base)) baseFolders.set(base, read.slug);
+        }
+    }
+    for (const read of exports) {
+        for (const framework of read.frameworkRegistries.keys()) {
+            const owner = baseFolders.get(framework);
+            if (owner !== undefined) {
+                problems.push({
+                    slug: read.slug,
+                    file: "project.json",
+                    message: `registry.frameworks: "${framework}" is a base of "${owner}": both would be /r/${framework}/ (§7)`,
+                });
+            }
+        }
+    }
+    for (const read of exports) {
+        const trees = [
+            ...[...read.baseRegistries].map(
+                ([base, items]) => [base, `the base "${base}"`, items] as const,
+            ),
+            ...[...read.frameworkRegistries].map(
+                ([framework, items]) =>
+                    [framework, `the framework "${framework}"`, items] as const,
+            ),
+        ];
+        for (const [tree, what, items] of trees) {
             for (const name of items.keys()) {
-                const key = `${base}/${name}`;
-                const owner = baseOwners.get(key);
+                const key = `${tree}/${name}`;
+                const owner = treeOwners.get(key);
                 if (owner) {
                     problems.push({
                         slug: read.slug,
                         file: `r/${key}.json`,
-                        message: `registry item "${name}" of the base "${base}" is exported by both "${owner.slug}" and "${read.slug}": /r/${base}/ is shared by every project (§7)`,
+                        message: `registry item "${name}" of ${what} is exported by both "${owner.slug}" and "${read.slug}": /r/${tree}/ is shared by every project (§7)`,
                     });
                 } else {
-                    baseOwners.set(key, read);
+                    treeOwners.set(key, read);
                 }
             }
         }

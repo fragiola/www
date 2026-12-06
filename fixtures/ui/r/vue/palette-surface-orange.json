@@ -1,0 +1,15 @@
+{
+    "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+    "name": "palette-surface-orange",
+    "type": "registry:file",
+    "title": "Surface-orange palette",
+    "description": "Neutral surface with an orange focus ring (~55). Neutrals identical to surface; only --palette-ring is chromatic. Both themes, all six roles.",
+    "registryDependencies": ["@fragiola/theme"],
+    "files": [
+        {
+            "path": "registry/vue/palette-surface-orange.vue",
+            "type": "registry:file",
+            "content": "// palette-surface-orange for Vue (fixture)\n"
+        }
+    ]
+}

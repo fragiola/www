@@ -1,0 +1,15 @@
+{
+    "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+    "name": "tooltip",
+    "type": "registry:ui",
+    "title": "Tooltip",
+    "description": "A transient text label that appears on hover or focus. Composes popup.tooltip — a new member of the popup family, not a variant of popup.content. Inverted palette (accent as background, base as text), no border, no shadow, compact padding, fade-only animation. Provider coordinates delay between siblings.",
+    "registryDependencies": ["@fragiola/popup"],
+    "files": [
+        {
+            "path": "registry/vue/tooltip.vue",
+            "type": "registry:ui",
+            "content": "// tooltip for Vue (fixture)\n"
+        }
+    ]
+}

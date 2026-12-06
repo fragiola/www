@@ -1,0 +1,14 @@
+{
+    "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+    "name": "cn",
+    "type": "registry:lib",
+    "title": "cn helper",
+    "description": "clsx + extendTailwindMerge with a palette class group so cn(\"palette-blue\", \"palette-danger\") resolves to one.",
+    "files": [
+        {
+            "path": "registry/vue/cn.vue",
+            "type": "registry:lib",
+            "content": "// cn for Vue (fixture)\n"
+        }
+    ]
+}

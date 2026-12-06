@@ -1,0 +1,15 @@
+{
+    "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+    "name": "palette-green",
+    "type": "registry:file",
+    "title": "Green palette",
+    "description": "Chromatic palette, hue ~150. Both themes, all six roles.",
+    "registryDependencies": ["@fragiola/theme"],
+    "files": [
+        {
+            "path": "registry/angular/palette-green.ts",
+            "type": "registry:file",
+            "content": "// palette-green for Angular (fixture)\n"
+        }
+    ]
+}
