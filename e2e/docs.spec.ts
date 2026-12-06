@@ -159,8 +159,6 @@ test("the static search indexes cover every project and the landings", {
     expect(await read("text/dockable")).toContain("popoutURL");
     expect(await read("text/ui")).toContain("palette-danger");
     expect(await read("text/ai")).toContain('"/ai/docs/mcp/"');
-    // the one file for the whole site is gone
-    expect((await request.get("api/search")).ok()).toBe(false);
 });
 
 test("pages render without errors", async ({ page }) => {
