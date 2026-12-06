@@ -71,7 +71,13 @@ Do not "fix" these.
    project declaring `bases` gets a select under the framework's in the docs and a switch in the
    gallery; its frames load `embed/<fw>/<base>/` (switching remounts them) and its install
    commands gain the base's `components.json` entry; a project without the chosen base shows its
-   default one. Every
+   default one. **The install commands follow the framework** (v1.10, `components/framework-install.tsx`):
+   a project whose `registry.frameworks` publishes its registry in several frameworks (`r/` the
+   first's, `r/<framework>/` the others', `lib/contract/registry-frameworks.ts`) shows the chosen
+   framework's command under `<InstallCommand>`, in the gallery's setup and on the Blocks page,
+   with that framework's `components.json` entry when its command names the namespace; a framework
+   without a registry shows the first one's. The bases are the registry's first framework's: under
+   another, the base switch hides and the base choice waits for the reader to come back. Every
    key the site stores starts with `@fragiola:` and is named in `lib/storage.ts` only; the keys
    written before the prefix move on the first visit (an inline script in `<head>`, before
    next-themes reads `@fragiola:theme`).
@@ -115,7 +121,7 @@ Do not "fix" these.
 | `pnpm sources:sync [--jobs <n>] [--partial] [slug…]` | `pnpm install --frozen-lockfile` then `site:export` in each project, the projects side by side, at most `--jobs` at a time (default: what the cores and the free memory hold, about 2.5 GB a project) (`localPath`; in CI `$FRAGIOLA_PROJECTS_DIR/<slug>`, installed with `--install`) into `.sources/<slug>`, recording each checkout's commit and changes in `.sources/.origin.json`, then the contract checks. `--partial` (CI's export jobs, one project each): no checks across exports, and the origin entry goes to `.sources/<slug>.origin.json` |
 | `pnpm sources:collect` | CI's build job, after every export job: merges the `.sources/<slug>.origin.json` entries into `.sources/.origin.json` (refusing a project with no export or no entry), then the contract checks across exports |
 | `pnpm sources:fixtures` | fill `.sources-fixtures/` from `fixtures/` (what the tests build from; never `.sources/`) |
-| `pnpm prepare:site [--fixtures\|--dev] [--check]` | checks, then embed apps → `public/<slug>/embed/`, code → `public/<slug>/code/`, registries → `public/r/`, the agent index → `public/agents/` + `public/llms.txt` (`lib/agents.ts`), the theme from ui's registry → `styles/fragiola/`. By default it takes only fresh project exports (fails on an empty `.sources/`, the fixtures, or an export its checkout has moved on from). `--fixtures` does not choose the folder, `FRAGIOLA_SOURCES` does: `FRAGIOLA_SOURCES=.sources-fixtures pnpm prepare:site --fixtures`, after `pnpm sources:fixtures` (`pnpm e2e:build` runs both, then builds) |
+| `pnpm prepare:site [--fixtures\|--dev] [--check]` | checks, then embed apps → `public/<slug>/embed/`, code → `public/<slug>/code/`, registries → `public/r/` (with `r/<base>/` and, v1.10, `r/<framework>/`, merged across projects), the agent index → `public/agents/` + `public/llms.txt` (`lib/agents.ts`), the theme from ui's registry → `styles/fragiola/`. By default it takes only fresh project exports (fails on an empty `.sources/`, the fixtures, or an export its checkout has moved on from). `--fixtures` does not choose the folder, `FRAGIOLA_SOURCES` does: `FRAGIOLA_SOURCES=.sources-fixtures pnpm prepare:site --fixtures`, after `pnpm sources:fixtures` (`pnpm e2e:build` runs both, then builds) |
 | `pnpm registry:copy [--check]` | copy the Fragiola UI components the site is built with (`dropdown-menu`, `navigation-menu`, `sidebar` and their registry dependencies, the theme and the palettes left to `prepare:site`) from `.sources/ui/r` to their targets (`components/ui/`, `components/atoms/`, `components/families/`, `lib/cn.ts`, `lib/base.ts`; a `registry:lib` file without a target under `lib/`, as the shadcn CLI puts it), byte for byte; `--check` fails when a copy is behind the registry (the deploy workflow's build job runs it against ui's real export and reports drift as a warning on the run, never a failure: re-copy and commit) |
 | `pnpm brand:icons` | draw every icon from the mark in `lib/brand.ts` with Playwright's Chromium: `public/brand/fragiola-mark.svg`, `app/icon.svg`, `app/favicon.ico` (16/32/48), `app/apple-icon.png`, the manifest's icons and the 512 px logo in `public/brand/`; the same machine gives the same bytes. Run it when the mark or the palette changes (`tests/brand.test.ts` fails then) |
 | `pnpm build` | `prepare:site` + `next build` → `out/`, from the projects' exports only |
@@ -130,7 +136,7 @@ Do not "fix" these.
 ## Repository layout
 
 ```
-CONTRACT.md                 the site export contract (v1.9)
+CONTRACT.md                 the site export contract (v1.10)
 projects.json               { slug, repo, ref, localPath?, devUrl? } per project
 lib/contract/               types, links (§3.3), the MDX scan, the sidebar icons (icons.ts, §3.1), the checks
                             (§8); Node-free except validate.ts
@@ -148,7 +154,10 @@ lib/agents.ts               the agent index: /agents/index.json (fragiola/cli do
                             /agents/<slug>/<path>.<framework>.md, only that framework's blocks,
                             unlabelled), /agents/overview.md, /llms.txt; the Blocks
                             pages (v1.9) as `pages` entries after the docs pages (v1 has no field of
-                            their own), each with its Markdown (/agents/<slug>/blocks[/<category>].md)
+                            their own), each with its Markdown (/agents/<slug>/blocks[/<category>].md);
+                            v1.10: `registry.frameworks` and each component's `install` by framework
+                            (optional fields, additive to cli's v1), and a per-framework page's
+                            <InstallCommand> in that framework's command
 content/agents/overview.md  the ecosystem for AI agents, hand-written (served as /agents/overview.md)
 lib/search.ts               the site's search, Node-free: the pages index (every page's title, description and
                             headings: /api/search/pages) and one text index per project or docs space
@@ -175,6 +184,8 @@ components/docs-space-layout.tsx, docs-space-page.tsx  a docs layout and page, f
 content/ai/docs/            the AI agents docs (the agent skills, the MCP server), written by www: the shape of an
                             export's docs (§3.1–3.4), checked by validateDocsSpace in prepare:site (rule 1)
 components/install-command.tsx  <InstallCommand>: a terminal, a tab per package manager, the choice site-wide
+components/framework-install.tsx  the chosen framework's install command and its components.json entry (v1.10):
+                            <InstallCommand> in a page, the Blocks page's; built from lib/projects.ts installOptions
 components/ui/, atoms/, families/  Fragiola UI's components, copied from ui's registry; never edited
 components/gallery/         the gallery: chrome (layout, the list on ui's Sidebar), example view (page)
 components/resizable.tsx    shadcn's resizable in palette roles (the code panel); the site's own until ui has one
@@ -190,6 +201,8 @@ components/example-promotion.ts  overlay promotion's geometry and the page's hel
 components/example-block.tsx  <Example> in a page: inline, bleed, card, showcase (with the adapters row above it)
 components/base.tsx         the base choice (v1.8, rule 7): useBase, the docs' select, the components.json note
 lib/contract/bases.ts       a project's bases and their folders (r/<base>/, embed/<fw>/<base>/), Node-free
+lib/contract/registry-frameworks.ts  a project's registry frameworks (v1.10): their folders (r/, r/<framework>/),
+                            their install commands and how one is rendered, Node-free
 components/missing-framework.tsx  the message of an example the chosen framework does not have (rule 7)
 components/landing/         Hero, Action, Section, Features/Feature, Pills, the scroll reveal (§3.4), the adapters
                             row (project.json's adapters, v1.5: a mark each, a link to the docs in a framework)
@@ -216,7 +229,7 @@ components/json-ld.tsx      structured data in a page's static HTML, `<` escaped
 components/share-image.tsx  the share card drawn by next/og: the mark, a title, a line of description
 public/brand/               the mark (SVG, 512 px PNG) and the manifest's icons (pnpm brand:icons)
 scripts/                    sources-sync, sources-collect, sources-fixtures, prepare-site, registry-copy, brand-icons, build, dev, serve, measure
-fixtures/<slug>/            a minimal v1.9 export per project (fixtures/README.md)
+fixtures/<slug>/            a minimal v1.10 export per project (fixtures/README.md)
 tests/                      Vitest
 e2e/                        Playwright
 ```

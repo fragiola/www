@@ -2,7 +2,7 @@
 
 import { Layers } from "lucide-react";
 import { useSyncExternalStore } from "react";
-import { useProjectFrameworks } from "@/components/framework";
+import { useFramework, useProjectFrameworks } from "@/components/framework";
 import { baseDir } from "@/lib/contract/bases";
 import type { BaseInfo } from "@/lib/contract/types";
 import { readStored, STORAGE_KEYS, writeStored } from "@/lib/storage";
@@ -12,7 +12,10 @@ import { readStored, STORAGE_KEYS, writeStored } from "@/lib/storage";
 // shared across tabs through `storage`, and taken from `?base=<name>` on the first read of a page
 // (a shared link chooses it). A project that does not offer the stored base shows its default
 // one; the choice is kept for the next project that does. A project without bases has nothing to
-// choose: every reader of this module gets undefined for it.
+// choose: every reader of this module gets undefined for it. v1.10: the bases are one
+// framework's (a base's `framework`, lib/contract/bases.ts); under another framework the project
+// has none either (no switch, its default embeds), and the choice is kept for when the reader
+// comes back.
 
 const KEY = STORAGE_KEYS.base;
 const listeners = new Set<() => void>();
@@ -49,17 +52,33 @@ function defaultOf(bases: BaseInfo[]): BaseInfo | undefined {
     return bases.find((base) => base.default) ?? bases[0];
 }
 
-/** The base to show for the current project. Before hydration: its default. */
-export function useBase(): BaseInfo | undefined {
+/**
+ * The current project's bases in a framework, the chosen one by default (v1.10): none outside
+ * the bases' one.
+ */
+export function useBases(of?: string): BaseInfo[] {
+    const chosen = useFramework();
+    const framework = of ?? chosen;
     const bases = useProjectFrameworks()?.bases ?? [];
+    return bases.filter(
+        (base) => base.framework === undefined || base.framework === framework,
+    );
+}
+
+/** The base to show for the current project. Before hydration: its default. */
+export function useBase(framework?: string): BaseInfo | undefined {
+    const bases = useBases(framework);
     const stored = useSyncExternalStore(subscribe, read, () => null);
     if (bases.length === 0) return undefined;
     return bases.find((base) => base.name === stored) ?? defaultOf(bases);
 }
 
-/** The chosen base's folder under `embed/<framework>/` and `r/`: "" for the default. */
-export function useBaseDir(): string {
-    return baseDir(useBase());
+/**
+ * The chosen base's folder under `embed/<framework>/` and `r/`: "" for the default, and in a
+ * framework the bases are not offered in (a frame pinned to it, v1.10).
+ */
+export function useBaseDir(framework?: string): string {
+    return baseDir(useBase(framework));
 }
 
 /** The base switch of a toolbar (the gallery's, a block's): site-wide, like the framework's. */
@@ -93,7 +112,7 @@ export function BaseSwitcher({
 
 /** The docs sidebar's base select, under the framework's: only for a project with bases. */
 export function BaseSelect() {
-    const bases = useProjectFrameworks()?.bases ?? [];
+    const bases = useBases();
     const base = useBase();
     if (bases.length < 2 || !base) return null;
     return (

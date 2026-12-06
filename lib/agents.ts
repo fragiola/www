@@ -18,12 +18,26 @@
 // docs pages, `path` "blocks" and "blocks/<category>", `section` the Blocks page's title, `api`
 // false, `url` the HTML page (/<slug>/blocks/…, not under `docs`) and `markdown` theirs. A field
 // of their own would be fragiola/cli's to add.
+//
+// v1.10 (CONTRACT.md §7): a registry published for several frameworks adds, additively,
+// `registry.frameworks` (each framework's paths, command and components.json entry) and each
+// component's `install` (its command and item by framework); a page's per-framework Markdown
+// renders `<InstallCommand>` with that framework's command. Both are absent for a registry
+// without `registry.frameworks`, so a v1.9 export gives the same index.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { baseDir, basesOf } from "./contract/bases.ts";
 import { blockHref, blocksHref, siteHref } from "./contract/links.ts";
 import { lowerPage, readFrontmatter } from "./contract/mdx.ts";
+import {
+    type RegistryFramework,
+    registryFramework,
+    registryFrameworks,
+    renderCommand,
+    SHADCN_COMMAND,
+    usesNamespace,
+} from "./contract/registry-frameworks.ts";
 import type {
     BlocksPage,
     DocsConfig,
@@ -87,6 +101,19 @@ export interface AgentComponent {
     description?: string;
     docs: string | null;
     item: string;
+    /**
+     * v1.10: how the item is installed in each framework of the registry, by framework (the
+     * first is `item`'s); only when the registry declares frameworks
+     */
+    install?: Record<string, AgentInstall>;
+}
+
+/** One framework's install of a component (v1.10). */
+export interface AgentInstall {
+    /** the command, ready to run: `npx shadcn-vue@latest add @fragiola/button` */
+    command: string;
+    /** the item in that framework's registry: `/r/vue/button.json` */
+    item: string;
 }
 
 export interface AgentProject {
@@ -119,6 +146,11 @@ export interface AgentIndex {
          * default base. Absent when the registry has one base.
          */
         bases?: AgentRegistryBase[];
+        /**
+         * v1.10 (CONTRACT.md §7): the frameworks the registry is published for, the first first
+         * (its paths are the ones above). Additive: absent when the registry declares none.
+         */
+        frameworks?: AgentRegistryFramework[];
     };
     projects: AgentProject[];
 }
@@ -131,6 +163,19 @@ export interface AgentRegistryBase {
     index: string;
     item: string;
     componentsJson: Record<string, { url: string }>;
+}
+
+/** One framework's registry (v1.10): its paths, its command and the components.json entry. */
+export interface AgentRegistryFramework {
+    framework: string;
+    /** `true` for the first, the one the `registry` fields point to */
+    default: boolean;
+    index: string;
+    item: string;
+    /** the install command with `{name}` for the item: `npx fragiola@latest add {name}` */
+    command: string;
+    /** the `registries` entry the command needs in components.json; absent when it needs none */
+    componentsJson?: Record<string, { url: string }>;
 }
 
 /** What one export gives the index (an `ExportRead` of lib/contract/validate.ts is one). */
@@ -257,6 +302,11 @@ export function pageMarkdown(
     blocks: ReadonlyMap<string, string> = new Map(),
     /** only this framework's `<Framework>` blocks; undefined keeps them all, each labelled */
     framework?: string,
+    /**
+     * v1.10: how `<InstallCommand item>` renders (§7): a command template for every item (the
+     * shadcn CLI's by default), or the item's command itself (the item's own project's)
+     */
+    command: string | ((item: string) => string) = SHADCN_COMMAND,
 ): string {
     const frontmatter = readFrontmatter(source) ?? {};
     const title = String(frontmatter.title ?? "");
@@ -284,7 +334,11 @@ export function pageMarkdown(
                 case "InstallCommand":
                     return [
                         "```bash",
-                        `npx shadcn@latest add ${namespace ?? "@fragiola"}/${text("item")}`,
+                        typeof command === "function"
+                            ? command(text("item"))
+                            : renderCommand(command, namespace ?? "@fragiola", [
+                                  text("item"),
+                              ]),
                         "```",
                     ].join("\n");
                 case "Callout": {
@@ -372,6 +426,8 @@ export function blocksPages(
     manifests: Map<string, Manifest>,
     site: string,
     namespace: string | undefined,
+    /** v1.10: the registry's frameworks, the first first; one (the shadcn CLI's) by default */
+    frameworks: RegistryFramework[] = registryFrameworks({ frameworks: [] }),
 ): { page: AgentPage; content: string }[] {
     const examples = new Map<string, ManifestExample>();
     for (const manifest of manifests.values()) {
@@ -437,7 +493,8 @@ export function blocksPages(
     for (const category of blocks.categories) {
         const body: string[] = [];
         for (const example of ordered) {
-            if (example.block?.category !== category.id) continue;
+            const item = example.block?.item;
+            if (example.block?.category !== category.id || !item) continue;
             body.push(
                 `## ${example.title}`,
                 "",
@@ -445,9 +502,20 @@ export function blocksPages(
                     ? [plainText(example.description), ""]
                     : []),
                 "```bash",
-                `npx shadcn@latest add ${namespace ?? "@fragiola"}/${example.block.item}`,
+                renderCommand(
+                    frameworks[0]?.command ?? SHADCN_COMMAND,
+                    namespace ?? "@fragiola",
+                    [item],
+                ),
                 "```",
                 "",
+                // v1.10: the other frameworks' commands
+                ...frameworks
+                    .slice(1)
+                    .flatMap((entry) => [
+                        `In ${entry.framework}: \`${renderCommand(entry.command, namespace ?? "@fragiola", [item])}\``,
+                        "",
+                    ]),
                 `[Preview and code](${url(blockHref(slug, category.id, example.id))})`,
                 "",
             );
@@ -479,6 +547,28 @@ export function buildAgentFiles(
     const projects: AgentProject[] = [];
     let registry: AgentIndex["registry"];
 
+    // v1.10: an item is installed with the command of the project that exports it (as on the
+    // site, lib/projects.ts installOptions), whatever page names it
+    const owners = new Map<string, ProjectInfo>();
+    for (const source of sources) {
+        if (!source.project?.registry?.namespace) continue;
+        for (const name of source.registry.keys()) {
+            if (!owners.has(name)) owners.set(name, source.project);
+        }
+    }
+    /** An item's command in a framework (the first framework's when undefined or absent). */
+    const installOf = (item: string, framework: string | undefined) => {
+        const owner = owners.get(item);
+        const entry = owner
+            ? registryFramework(owner, framework)
+            : { command: SHADCN_COMMAND };
+        return renderCommand(
+            entry.command,
+            owner?.registry?.namespace ?? "@fragiola",
+            [item],
+        );
+    };
+
     for (const source of sources) {
         const info = source.project;
         if (!info) continue;
@@ -498,6 +588,28 @@ export function buildAgentFiles(
                     },
                 };
             });
+            const frameworks = info.registry?.frameworks
+                ? registryFrameworks(info).map(
+                      (entry): AgentRegistryFramework => ({
+                          framework: entry.framework,
+                          default: entry.first,
+                          index: `/r/${entry.dir}index.json`,
+                          item: `/r/${entry.dir}{name}.json`,
+                          command: renderCommand(entry.command, namespace, [
+                              "{name}",
+                          ]),
+                          ...(!entry.first && usesNamespace(entry.command)
+                              ? {
+                                    componentsJson: {
+                                        [namespace]: {
+                                            url: `${site}/r/${entry.dir}{name}.json`,
+                                        },
+                                    },
+                                }
+                              : {}),
+                      }),
+                  )
+                : [];
             registry = {
                 namespace,
                 index: "/r/index.json",
@@ -506,6 +618,7 @@ export function buildAgentFiles(
                     [namespace]: { url: `${site}/r/{name}.json` },
                 },
                 ...(bases.length > 0 ? { bases } : {}),
+                ...(frameworks.length > 0 ? { frameworks } : {}),
             };
         }
         const config = readJson<DocsConfig>(
@@ -541,6 +654,8 @@ export function buildAgentFiles(
                     site,
                     namespace,
                     blocks,
+                    undefined,
+                    (item) => installOf(item, undefined),
                 ),
             });
             for (const [framework, path] of Object.entries(
@@ -555,6 +670,7 @@ export function buildAgentFiles(
                         namespace,
                         blocks,
                         framework,
+                        (item) => installOf(item, framework),
                     ),
                 });
             }
@@ -580,6 +696,7 @@ export function buildAgentFiles(
                 source.manifests,
                 site,
                 namespace,
+                registryFrameworks(info),
             )) {
                 const docs = pages.find((entry) => entry.path === page.path);
                 if (docs) {
@@ -636,6 +753,23 @@ export function buildAgentFiles(
                         : {}),
                     docs: byLeaf.get(name) ?? null,
                     item: `/r/${name}.json`,
+                    ...(info.registry?.frameworks
+                        ? {
+                              install: Object.fromEntries(
+                                  registryFrameworks(info).map((entry) => [
+                                      entry.framework,
+                                      {
+                                          command: renderCommand(
+                                              entry.command,
+                                              namespace ?? "@fragiola",
+                                              [name],
+                                          ),
+                                          item: `/r/${entry.dir}${name}.json`,
+                                      },
+                                  ]),
+                              ),
+                          }
+                        : {}),
                 });
             }
         }
@@ -682,6 +816,25 @@ export function buildAgentFiles(
     return { index, files };
 }
 
+/** The first framework's command for /llms.txt: `npx shadcn@latest add @fragiola/<name>`. */
+function firstCommand(index: AgentIndex): string {
+    const first = index.registry?.frameworks?.find((entry) => entry.default);
+    return first
+        ? first.command.replace("{name}", "<name>")
+        : `npx shadcn@latest add ${index.registry?.namespace ?? "@fragiola"}/<name>`;
+}
+
+/** v1.10: the other frameworks' commands, for /llms.txt: "; in vue, `npx shadcn-vue@latest …`". */
+function otherFrameworks(index: AgentIndex): string {
+    return (index.registry?.frameworks ?? [])
+        .filter((entry) => !entry.default)
+        .map(
+            (entry) =>
+                `; in ${entry.framework}, \`${entry.command.replace("{name}", "<name>")}\``,
+        )
+        .join("");
+}
+
 /** /llms.txt (https://llmstxt.org): what Fragiola is, the two kinds, then every page. */
 export function llmsTxt(index: AgentIndex): string {
     const { site } = index;
@@ -692,7 +845,7 @@ export function llmsTxt(index: AgentIndex): string {
         "",
         "Two kinds of components, consumed differently:",
         "",
-        `- **Fragiola UI** (source code): \`npx shadcn@latest add ${index.registry?.namespace ?? "@fragiola"}/<name>\` after adding the registry to components.json. The project owns the copied code.`,
+        `- **Fragiola UI** (source code): \`${firstCommand(index)}\` after adding the registry to components.json${otherFrameworks(index)}. The project owns the copied code.`,
         "- **Libraries** (npm packages): install only the adapter for the project's framework (`@fragiola/<x>-react`, `-vue`, `-angular`): it brings the core and re-exports it. They ship behaviour and accessibility, never CSS.",
         "",
         "## For agents",

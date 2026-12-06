@@ -146,11 +146,13 @@ test("the chosen theme is remembered per project; one framework, no switcher", a
         "data-example-theme",
         "light",
     );
-    // a project with one framework has no framework switcher
-    await expect(page.locator("[data-framework-option]")).toHaveCount(0);
     await expect(page.locator("[data-theme-option]")).toHaveCount(
         UI.examples.themes.length,
     );
+    // a project with one framework has no framework switcher (ui has three, v1.10)
+    await page.goto("data-grid/examples/hello-grid/");
+    await expect(page.getByTestId("stage")).toBeVisible();
+    await expect(page.locator("[data-framework-option]")).toHaveCount(0);
 });
 
 test("the code panel shows every file and the theme's CSS, and copies one or all", async ({
@@ -643,7 +645,7 @@ test("the framework switcher shows another framework's embed, site-wide", {
         page.getByRole("link", { name: "Dockable for Vue" }).first(),
     ).toBeVisible();
     // a project without Vue shows its default, and keeps the choice for the next one
-    await page.goto("ui/examples/clickable/");
+    await page.goto("data-grid/examples/hello-grid/");
     await expect(
         page.getByTestId("stage").getByTestId("example-frame"),
     ).toHaveAttribute("data-framework", "react");

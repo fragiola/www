@@ -19,6 +19,12 @@ import { DOCS_SPACES } from "@/lib/site-paths";
 export { AI_SPACE } from "@/lib/site-paths";
 
 import { basesOf } from "@/lib/contract/bases";
+import {
+    registryFramework,
+    registryFrameworks,
+    renderCommand,
+    usesNamespace,
+} from "@/lib/contract/registry-frameworks";
 import type {
     BaseInfo,
     DocsConfig,
@@ -30,6 +36,7 @@ import type {
     ProjectInfo,
     RegistryIndex,
 } from "@/lib/contract/types";
+import { SITE_URL } from "@/lib/seo";
 
 // Build-time reads of .sources/ (the exports, already checked by scripts/prepare-site.ts), or of
 // $FRAGIOLA_SOURCES (.sources-fixtures/ for the tests' build, scripts/build.ts). Server only.
@@ -227,38 +234,125 @@ export function getPageTree(project: Project, framework: string): Root {
 
 // ─── registry (§7) ───────────────────────────────────────────────────────────
 
+let owners: Map<string, Project> | undefined;
+
+/** Every registry item of the site, with the project that exports it (its first framework's r/). */
+function registryOwners(): Map<string, Project> {
+    if (!owners || !CACHE) {
+        owners = new Map();
+        for (const project of getProjects()) {
+            if (!project.registry?.namespace) continue;
+            const dir = join(SOURCES, project.slug, "r");
+            const index = readJson<RegistryIndex>(join(dir, "index.json"));
+            for (const item of index.items) owners.set(item.name, project);
+        }
+    }
+    return owners;
+}
+
 let namespaces: Map<string, string> | undefined;
 
 /** Every registry item of the site, with the namespace of the project that exports it. */
 export function registryNamespaces(): Map<string, string> {
     if (!namespaces || !CACHE) {
-        namespaces = new Map();
-        for (const project of getProjects()) {
-            const namespace = project.registry?.namespace;
-            if (!namespace) continue;
-            const dir = join(SOURCES, project.slug, "r");
-            const index = readJson<RegistryIndex>(join(dir, "index.json"));
-            for (const item of index.items)
-                namespaces.set(item.name, namespace);
-        }
+        namespaces = new Map(
+            [...registryOwners()].map(([name, project]) => [
+                name,
+                project.registry?.namespace ?? "@fragiola",
+            ]),
+        );
     }
     return namespaces;
 }
 
-export function installCommand(items: string[]): string {
-    const ns = registryNamespaces();
-    return `npx shadcn@latest add ${items.map((item) => `${ns.get(item) ?? "@fragiola"}/${item}`).join(" ")}`;
+/**
+ * How some registry items are installed in one framework (v1.10, §7): the command, and the
+ * `components.json` entries it needs (none on the first framework, or for a command that resolves
+ * its registry itself).
+ */
+export interface InstallOption {
+    framework: string;
+    /** one line per project the items come from (almost always one) */
+    command: string;
+    /** the `registries` entries of components.json, by namespace */
+    registries: Record<string, { url: string }>;
+}
+
+/**
+ * The install commands of some registry items, one per framework their projects publish a
+ * registry for (v1.10): the first is the fallback, the first framework's, for a framework the
+ * items have no registry in. Without `registry.frameworks`, one option: `npx shadcn@latest add`.
+ */
+export function installOptions(items: string[]): InstallOption[] {
+    if (items.length === 0) return [];
+    const owned = registryOwners();
+    const groups = new Map<Project | undefined, string[]>();
+    for (const item of items) {
+        const owner = owned.get(item);
+        groups.set(owner, [...(groups.get(owner) ?? []), item]);
+    }
+    const frameworks = [
+        ...new Set(
+            [...groups.keys()].flatMap((owner) =>
+                registryFrameworks(owner ?? { frameworks: [] }).map(
+                    (entry) => entry.framework,
+                ),
+            ),
+        ),
+    ];
+    return frameworks.map((framework) => {
+        const lines: string[] = [];
+        const registries: Record<string, { url: string }> = {};
+        for (const [owner, names] of groups) {
+            const namespace = owner?.registry?.namespace ?? "@fragiola";
+            const entry = registryFramework(
+                owner ?? { frameworks: [] },
+                framework,
+            );
+            lines.push(renderCommand(entry.command, namespace, names));
+            if (!entry.first && usesNamespace(entry.command)) {
+                registries[namespace] = {
+                    url: `${SITE_URL}/r/${entry.dir}{name}.json`,
+                };
+            }
+        }
+        return { framework, command: lines.join("\n"), registries };
+    });
+}
+
+/** The install command of some items in a framework (the first framework's when it has none). */
+export function installCommand(items: string[], framework?: string): string {
+    const options = installOptions(items);
+    return (
+        (options.find((option) => option.framework === framework) ?? options[0])
+            ?.command ?? ""
+    );
 }
 
 /** The gallery's setup command (§4): the packages, then the registry items, namespaced. */
-export function setupCommand(example: ManifestExample): string {
+export function setupCommand(
+    example: ManifestExample,
+    framework?: string,
+): string {
     const lines: string[] = [];
     if (example.packages.length > 0) {
         lines.push(`npm install ${example.packages.join(" ")}`);
     }
     if (example.registry.length > 0)
-        lines.push(installCommand(example.registry));
+        lines.push(installCommand(example.registry, framework));
     return lines.join("\n");
+}
+
+/** The components.json entries the setup command needs in a framework (v1.10). */
+function setupRegistries(
+    example: ManifestExample,
+    framework: string,
+): Record<string, { url: string }> {
+    return (
+        installOptions(example.registry).find(
+            (option) => option.framework === framework,
+        )?.registries ?? {}
+    );
 }
 
 // ─── what the client gets ────────────────────────────────────────────────────
@@ -290,6 +384,11 @@ export interface ExampleVariant {
     layout: "fill" | "flow";
     height: number;
     setup: string;
+    /**
+     * v1.10: the components.json entries the setup's registry items need in this framework (§7);
+     * absent when none
+     */
+    setupRegistries?: Record<string, { url: string }>;
 }
 
 export interface GalleryExample {
@@ -329,7 +428,12 @@ export function themeSummaries(project: Project): ThemeSummary[] {
     }));
 }
 
-function variantOf(project: Project, example: ManifestExample): ExampleVariant {
+function variantOf(
+    project: Project,
+    example: ManifestExample,
+    framework: string,
+): ExampleVariant {
+    const registries = setupRegistries(example, framework);
     return {
         title: example.title,
         description: example.description,
@@ -337,7 +441,10 @@ function variantOf(project: Project, example: ManifestExample): ExampleVariant {
         ...(example.docs ? { docs: siteHref(project.slug, example.docs) } : {}),
         layout: example.layout,
         height: example.height,
-        setup: setupCommand(example),
+        setup: setupCommand(example, framework),
+        ...(Object.keys(registries).length > 0
+            ? { setupRegistries: registries }
+            : {}),
     };
 }
 
@@ -359,7 +466,7 @@ export function getExample(
             ?.examples.find((entry) => entry.id === id);
         if (!example) continue;
         first ??= example;
-        variants[framework] = variantOf(project, example);
+        variants[framework] = variantOf(project, example, framework);
     }
     return first
         ? {
@@ -418,8 +525,11 @@ export interface BlockEntry {
     category: string;
     /** the registry item its install command names */
     item: string;
-    /** `npx shadcn@latest add <namespace>/<item>` */
-    install: string;
+    /**
+     * its install command in each framework of its registry, the first framework's first (the
+     * fallback, v1.10): `npx shadcn@latest add <namespace>/<item>` and the like
+     */
+    install: InstallOption[];
     variants: Record<string, ExampleVariant>;
 }
 
@@ -448,7 +558,7 @@ function allBlocks(project: Project): BlockEntry[] {
             id: example.id,
             category: example.block.category,
             item: example.block.item,
-            install: installCommand([example.block.item]),
+            install: installOptions([example.block.item]),
             variants: example.variants,
         }));
 }

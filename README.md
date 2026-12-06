@@ -5,8 +5,13 @@ Each project lives in its own repo and exposes a **site export**; this repo chec
 against the contract and assembles them into one static Next.js + Fumadocs site, published on
 GitHub Pages.
 
-- **The contract** a project implements: [`CONTRACT.md`](CONTRACT.md) (v1.9).
+- **The contract** a project implements: [`CONTRACT.md`](CONTRACT.md) (v1.10).
 - **How this repo works**, its rules and commands: [`AGENTS.md`](AGENTS.md).
+- **The registries** it serves: `/r/` (every project's items, in each registry's first
+  framework), `/r/<base>/` per base (v1.8) and `/r/<framework>/` per other framework (v1.10:
+  Fragiola UI in Vue at `/r/vue/`, installed with `npx shadcn-vue@latest add @fragiola/<name>`,
+  and in Angular at `/r/angular/`, with `npx fragiola@latest add <name>`), each merged across
+  projects.
 
 ## For AI agents
 
@@ -14,7 +19,8 @@ Next to the site, the build publishes what AI agents read (`lib/agents.ts`):
 
 - `/llms.txt`, the [llms.txt](https://llmstxt.org) entry point;
 - `/agents/index.json`, every project, its kind (Fragiola UI's source code or a library's npm
-  packages), pages, examples and components;
+  packages), pages, examples and components, and for a registry published in several frameworks
+  (contract v1.10) each framework's registry and each component's install command by framework;
 - `/agents/overview.md`, the ecosystem written for agents (`content/agents/overview.md`);
 - `/agents/<slug>/<path>.md`, each docs page as plain Markdown.
 
@@ -90,7 +96,7 @@ one-time setup, for the record and for a new project's repo (step 4), in order:
    organization secret shared with the projects). Set an expiry and a reminder to rotate it.
 5. **The refs.** `projects.json` builds `main` of every project. A project's `main` must export
    the contract this repo implements (`project.json` → `"contract": 1`, and the rules of
-   `CONTRACT.md`, v1.9 today), or the build fails on it.
+   `CONTRACT.md`, v1.10 today), or the build fails on it.
 6. **Search engines** (manual, once the domain is live). In
    [Google Search Console](https://search.google.com/search-console), add `https://fragiola.com`
    as a property, verify it (a DNS TXT record on the domain), then submit

@@ -254,6 +254,7 @@ export function ExampleBlock({
                         framework={framework}
                         id={id}
                         setup={variant.setup}
+                        setupRegistries={variant.setupRegistries}
                     />
                 </section>
             ) : null}
