@@ -19,8 +19,8 @@
 // false, `url` the HTML page (/<slug>/blocks/…, not under `docs`) and `markdown` theirs. A field
 // of their own would be fragiola/cli's to add.
 
-import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { baseDir, basesOf } from "./contract/bases.ts";
 import { blockHref, blocksHref, siteHref } from "./contract/links.ts";
 import { lowerPage, readFrontmatter } from "./contract/mdx.ts";
@@ -33,6 +33,7 @@ import type {
     RegistryItem,
 } from "./contract/types.ts";
 import { plainText } from "./contract/types.ts";
+import { MCP_PATH, SKILLS_PATH } from "./site-paths.ts";
 
 export const AGENT_INDEX_VERSION = 1;
 
@@ -144,9 +145,6 @@ export interface AgentFile {
 
 export const OVERVIEW_PATH = "/agents/overview.md";
 export const INDEX_PATH = "/agents/index.json";
-/** The MCP server's and the agent skills' docs (the AI agents space, lib/site-paths.ts). */
-export const MCP_PAGE = "/ai/docs/mcp/";
-export const SKILLS_PAGE = "/ai/docs/skills/";
 
 const readJson = <T>(file: string): T =>
     JSON.parse(readFileSync(file, "utf8")) as T;
@@ -634,8 +632,8 @@ export function llmsTxt(index: AgentIndex): string {
         "",
         "## For agents",
         "",
-        `- [MCP server](${site}${MCP_PAGE}): \`npx fragiola@latest mcp\` gives AI agents every component, page and API below`,
-        `- [Agent skills](${site}${SKILLS_PAGE}): \`npx skills add fragiola/skills\` teaches AI agents Fragiola's rules (palettes, composition, the libraries)`,
+        `- [MCP server](${site}${MCP_PATH}): \`npx fragiola@latest mcp\` gives AI agents every component, page and API below`,
+        `- [Agent skills](${site}${SKILLS_PATH}): \`npx skills add fragiola/skills\` teaches AI agents Fragiola's rules (palettes, composition, the libraries)`,
         `- [Agent index](${site}${INDEX_PATH}): every project, page, example and component as JSON`,
         `- [Overview](${site}${OVERVIEW_PATH}): the ecosystem, written for agents`,
     ];
@@ -653,19 +651,4 @@ export function llmsTxt(index: AgentIndex): string {
         }
     }
     return `${lines.join("\n")}\n`;
-}
-
-/** The files under `dir`, relative, for tests and checks. */
-export function listFiles(dir: string): string[] {
-    if (!existsSync(dir)) return [];
-    const out: string[] = [];
-    const walk = (current: string) => {
-        for (const entry of readdirSync(current, { withFileTypes: true })) {
-            const full = join(current, entry.name);
-            if (entry.isDirectory()) walk(full);
-            else out.push(relative(dir, full));
-        }
-    };
-    walk(dir);
-    return out.sort();
 }

@@ -156,7 +156,3 @@ export function getMDXComponents(slug?: string, components?: MDXComponents) {
         ...components,
     } satisfies MDXComponents;
 }
-
-export function useMDXComponents(components?: MDXComponents) {
-    return getMDXComponents(undefined, components);
-}
