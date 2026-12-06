@@ -1,0 +1,14 @@
+{
+    "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+    "name": "icon-size",
+    "type": "registry:ui",
+    "title": "iconSize table",
+    "description": "Icon sizes by context as Tailwind classes. The documented escape from 'which size does an icon use here'.",
+    "files": [
+        {
+            "path": "registry/vue/icon-size.vue",
+            "type": "registry:ui",
+            "content": "// icon-size for Vue (fixture)\n"
+        }
+    ]
+}

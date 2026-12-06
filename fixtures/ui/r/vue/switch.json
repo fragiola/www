@@ -1,0 +1,15 @@
+{
+    "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+    "name": "switch",
+    "type": "registry:ui",
+    "title": "Switch",
+    "description": "A toggle. Uses the choice family's root (the track, w-9 h-5 rounded-full) and control (the thumb that slides). data-checked fills the track with palette-base.",
+    "registryDependencies": ["@fragiola/choice", "@fragiola/field"],
+    "files": [
+        {
+            "path": "registry/vue/switch.vue",
+            "type": "registry:ui",
+            "content": "// switch for Vue (fixture)\n"
+        }
+    ]
+}

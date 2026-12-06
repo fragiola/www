@@ -1,0 +1,15 @@
+{
+    "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+    "name": "context-menu",
+    "type": "registry:ui",
+    "title": "Context Menu",
+    "description": "A menu of actions triggered by right-click. Declares only Root, Trigger (with select-none — behavioural, not visual), Content and SubContent. Installing after dropdown-menu writes exactly one file — the shared families are already on disk.",
+    "registryDependencies": ["@fragiola/menu", "@fragiola/popup"],
+    "files": [
+        {
+            "path": "registry/vue/context-menu.vue",
+            "type": "registry:ui",
+            "content": "// context-menu for Vue (fixture)\n"
+        }
+    ]
+}

@@ -1,0 +1,15 @@
+{
+    "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+    "name": "collapsible",
+    "type": "registry:ui",
+    "title": "Collapsible",
+    "description": "A single expand/collapse section. Composes the disclosure family (trigger, panel, content). An accordion is a group of collapsibles with coordination; a collapsible is one section on its own. Both share the same trigger, panel and content — the zero-variant rule is preserved.",
+    "registryDependencies": ["@fragiola/disclosure"],
+    "files": [
+        {
+            "path": "registry/angular/collapsible.ts",
+            "type": "registry:ui",
+            "content": "// collapsible for Angular (fixture)\n"
+        }
+    ]
+}

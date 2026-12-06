@@ -1,6 +1,6 @@
 # Fixtures
 
-One minimal site export per project of `projects.json`, following the contract v1.9
+One minimal site export per project of `projects.json`, following the contract v1.10
 (`../CONTRACT.md`). `pnpm sources:fixtures` copies them into `.sources-fixtures/` (never
 `.sources/`, which holds the projects' exports), and the tests build the site from them
 (`pnpm e2e:build`), so the suite needs no project repo and runs against content it controls.
@@ -35,6 +35,14 @@ They are `fill` examples of the ui manifests, on both bases, with a `block` nami
 (its code panel's file tree), and `sign-in-dialog` is an `"overlay": true` example of the fixture
 app (promoted from the Blocks page). No other fixture declares blocks, so both cases are built, and
 the gallery lists none of the three.
+
+For v1.10 ui's `project.json` declares `registry.frameworks`: `react` (the first, at `r/`, with
+the two bases), `vue` (`npx shadcn-vue@latest add {namespace}/{name}`, at `r/vue/`) and `angular`
+(`npx fragiola@latest add {name}`, at `r/angular/`), and ui embeds the three frameworks
+(`embed/vue/` and `embed/angular/` are the fixture app with ui's examples but `palettes`, and no
+base folder: the bases are React's). `r/vue/` and `r/angular/` list the same item names as `r/`,
+each item a one-file stand-in (`registry/<framework>/<name>.vue|ts`). No other fixture declares
+frameworks, so both cases are built.
 
 For v1.7 dockable's landing `Hero` orders its actions examples, then the agent (`/ai`, the site's
 AI agents docs), then the docs; every landing gets the agent band (after dockable's, data-grid's,

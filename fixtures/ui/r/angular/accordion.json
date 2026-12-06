@@ -1,0 +1,15 @@
+{
+    "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+    "name": "accordion",
+    "type": "registry:ui",
+    "title": "Accordion",
+    "description": "A group of expand/collapse items with coordination. Composes the disclosure family (trigger, panel, content). Declares only Root, Item and Header — the coordination points. openMultiple controls whether one or many items can be open. The trigger is a group; put a chevron inside with group-data-[panel-open]:rotate-180.",
+    "registryDependencies": ["@fragiola/disclosure"],
+    "files": [
+        {
+            "path": "registry/angular/accordion.ts",
+            "type": "registry:ui",
+            "content": "// accordion for Angular (fixture)\n"
+        }
+    ]
+}

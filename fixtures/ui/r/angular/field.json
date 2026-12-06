@@ -1,0 +1,19 @@
+{
+    "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+    "name": "field",
+    "type": "registry:ui",
+    "title": "Field",
+    "description": "The field family (root, choiceRoot, row, body, control, addon, inset, label, description, error — zero variants) plus the Field composition stitching Base UI's Field primitive to the family via render. The box is the row; the control is only its middle. Invalid state by inheritance from data-invalid. Addon sides via data-side in logical vocabulary.",
+    "registryDependencies": [
+        "@fragiola/theme",
+        "@fragiola/cn",
+        "@fragiola/text"
+    ],
+    "files": [
+        {
+            "path": "registry/angular/field.ts",
+            "type": "registry:ui",
+            "content": "// field for Angular (fixture)\n"
+        }
+    ]
+}

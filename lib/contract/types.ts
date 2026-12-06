@@ -1,10 +1,10 @@
-// The site export contract, v1.9 (CONTRACT.md): the shapes of what a project exports. Shared by
-// the scripts (run with Node's type stripping: erasable syntax only) and the site. v1.1 to v1.9
+// The site export contract, v1.10 (CONTRACT.md): the shapes of what a project exports. Shared by
+// the scripts (run with Node's type stripping: erasable syntax only) and the site. v1.1 to v1.10
 // keep the file format: `project.json` still says `"contract": 1`.
 
 export const CONTRACT = 1;
 /** The revision www implements, as the messages print it. */
-export const CONTRACT_REVISION = "1.9";
+export const CONTRACT_REVISION = "1.10";
 
 /** `<out>/project.json` (§2). */
 export interface ProjectInfo {
@@ -14,7 +14,7 @@ export interface ProjectInfo {
     description: string;
     frameworks: string[];
     defaultFramework: string;
-    registry?: { namespace: string };
+    registry?: RegistryInfo;
     /** v1.1: the repository, linked from the header and the footer */
     repository?: string;
     /** v1.2: 1–8 lowercase topics, for the project's structured data only (§2) */
@@ -69,6 +69,26 @@ export interface ManifestBlock {
     item: string;
 }
 
+/** `project.json` `registry` (§2, §7): the namespace, and (v1.10) a registry per framework. */
+export interface RegistryInfo {
+    namespace: string;
+    /**
+     * v1.10 (§7): the frameworks the registry is published for, in order, each with its install
+     * command. The first is exported at `r/`, every other one at `r/<framework>/`. Absent: one
+     * registry at `r/`, installed with the shadcn CLI (v1.9).
+     */
+    frameworks?: Record<string, RegistryFrameworkInfo>;
+}
+
+/** One framework's registry (v1.10, §7). */
+export interface RegistryFrameworkInfo {
+    /**
+     * The install command of one item, `{name}` its name and `{namespace}` the registry's:
+     * `npx shadcn@latest add {namespace}/{name}`, `npx fragiola@latest add {name}`.
+     */
+    command: string;
+}
+
 /** `project.json` `bases` (v1.8, §2): one primitive library the project's components run on. */
 export interface BaseInfo {
     /** lowercase kebab-case: the folder of its registry and embeds */
@@ -77,6 +97,11 @@ export interface BaseInfo {
     title: string;
     /** the base exported at the default paths */
     default?: boolean;
+    /**
+     * v1.10 (§2): the framework the base is offered in, the registry's first (the default): a
+     * base switch shows only while that framework is chosen
+     */
+    framework?: string;
 }
 
 /** `project.json` `create` (v1.6, §2, §5.5): the project's full-page tool. */

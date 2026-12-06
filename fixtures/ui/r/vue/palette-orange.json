@@ -1,0 +1,15 @@
+{
+    "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+    "name": "palette-orange",
+    "type": "registry:file",
+    "title": "Orange palette",
+    "description": "Chromatic palette, hue ~55. Distinct from danger (hue ~25). Both themes, all six roles.",
+    "registryDependencies": ["@fragiola/theme"],
+    "files": [
+        {
+            "path": "registry/vue/palette-orange.vue",
+            "type": "registry:file",
+            "content": "// palette-orange for Vue (fixture)\n"
+        }
+    ]
+}

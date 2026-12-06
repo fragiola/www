@@ -221,8 +221,9 @@ for (const read of reads) {
 }
 
 // ─── registry (§7) ───────────────────────────────────────────────────────────
-// /r/ holds every project's items on its default base, /r/<base>/ each other base's (v1.8): the
-// same names, an index per tree.
+// /r/ holds every project's items on its default base (in its registry's first framework),
+// /r/<base>/ each other base's (v1.8) and /r/<framework>/ each other framework's (v1.10): the
+// same names, an index per tree, merged across projects.
 const registryOut = join(PUBLIC, "r");
 rmSync(registryOut, { recursive: true, force: true });
 const trees = new Map<string, Omit<RegistryItem, "files">[]>([["", []]]);
@@ -237,9 +238,12 @@ for (const read of reads) {
     for (const [name, item] of read.registry) {
         publish("", join(read.dir, "r", `${name}.json`), item);
     }
-    for (const [base, items] of read.baseRegistries) {
+    for (const [tree, items] of [
+        ...read.baseRegistries,
+        ...read.frameworkRegistries,
+    ]) {
         for (const [name, item] of items) {
-            publish(base, join(read.dir, "r", base, `${name}.json`), item);
+            publish(tree, join(read.dir, "r", tree, `${name}.json`), item);
         }
     }
 }

@@ -1,0 +1,14 @@
+{
+    "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+    "name": "theme",
+    "type": "registry:theme",
+    "title": "Fragiola theme",
+    "description": "The global stylesheet: @theme inline with the six palette roles, the highlighted and field-focus custom variants, chart token axes, density, radius and --height-control. The chart categorical derivation block lives here (theme machinery, not a palette).",
+    "files": [
+        {
+            "path": "registry/angular/theme.ts",
+            "type": "registry:theme",
+            "content": "// theme for Angular (fixture)\n"
+        }
+    ]
+}

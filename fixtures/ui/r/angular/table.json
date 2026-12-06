@@ -1,0 +1,15 @@
+{
+    "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+    "name": "table",
+    "type": "registry:ui",
+    "title": "Table",
+    "description": "Semantic HTML with palette roles. No primitive, no family. border-palette-line for the grid, bg-palette-soft for the header and hover, text-palette-contrast for header text, text-palette-accent/85 for body text. The wrapper handles horizontal scroll on small screens.",
+    "registryDependencies": ["@fragiola/theme", "@fragiola/cn"],
+    "files": [
+        {
+            "path": "registry/angular/table.ts",
+            "type": "registry:ui",
+            "content": "// table for Angular (fixture)\n"
+        }
+    ]
+}

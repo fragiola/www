@@ -1,0 +1,19 @@
+{
+    "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+    "name": "chart",
+    "type": "registry:ui",
+    "title": "Chart",
+    "description": "An ECharts wrapper that resolves the active theme's tokens and applies them to axes, series and tooltip. The chart tokens are a separate axis from the palette contract — no role describes 'the third series'. Includes useThemeTokens hook (MutationObserver on data-theme). Thin wrapper: consumer passes a full EChartsOption, wrapper only injects colours.",
+    "registryDependencies": [
+        "@fragiola/theme",
+        "@fragiola/cn",
+        "@fragiola/get-token"
+    ],
+    "files": [
+        {
+            "path": "registry/vue/chart.vue",
+            "type": "registry:ui",
+            "content": "// chart for Vue (fixture)\n"
+        }
+    ]
+}

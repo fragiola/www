@@ -1,4 +1,4 @@
-# Site export contract, v1.9
+# Site export contract, v1.10
 
 `fragiola.com` is one static site built by this repo (`www`) from the exports of separate
 project repos (`ui`, `dockable`, and later `grid`, `scheduler`, …). A project never ships a docs
@@ -9,7 +9,7 @@ panel, the site theme.
 This file is the source of truth. A project states the version it implements
 (`project.json` → `contract`), and `www` rejects an export that does not match.
 
-Changes in v1.9, v1.8, v1.7, v1.6, v1.5, v1.4, v1.3, v1.2 and v1.1, and from v0 (the POC), are listed at the end.
+Changes in v1.10, v1.9, v1.8, v1.7, v1.6, v1.5, v1.4, v1.3, v1.2 and v1.1, and from v0 (the POC), are listed at the end.
 
 ---
 
@@ -49,6 +49,8 @@ embed apps (§5) with hot reload, so `www` in dev can proxy `/<slug>/embed/**` t
   r/                          optional: the project's registry items (§7)
     index.json
     <item>.json
+    <base>/ …                 v1.8: a non-default base's registry (§7)
+    <framework>/ …            v1.10: another framework's registry (§7)
 ```
 
 ### `project.json`
@@ -62,7 +64,14 @@ embed apps (§5) with hot reload, so `www` in dev can proxy `/<slug>/embed/**` t
     "frameworks": ["react"],          // every framework with an embed app
     "defaultFramework": "react",
     "adapters": ["vanilla", "react", "vue", "angular"],   // v1.5, optional: the landing's adapters row
-    "registry": { "namespace": "@fragiola" },  // only when r/ is present
+    "registry": {                                        // only when r/ is present
+        "namespace": "@fragiola",
+        "frameworks": {                                  // v1.10, optional: a registry per framework (§7)
+            "react": { "command": "npx shadcn@latest add {namespace}/{name}" },
+            "vue": { "command": "npx shadcn-vue@latest add {namespace}/{name}" },
+            "angular": { "command": "npx fragiola@latest add {name}" }
+        }
+    },
     "repository": "https://github.com/fragiola/dockable",  // v1.1: header and footer links
     "keywords": ["dockable layout", "docking panels"],   // v1.2, optional: structured data only
     "create": {                                          // v1.6, optional: a Create page (§5.5)
@@ -115,6 +124,23 @@ embed apps (§5) with hot reload, so `www` in dev can proxy `/<slug>/embed/**` t
   choice is site-wide (`?base=<name>` in a shared link), remembered like the framework, and a
   project that does not offer the chosen base shows its default one. Absent, the project has one
   base and nothing to switch. A project on one base declares none.
+- `registry.frameworks` (v1.10, optional): the frameworks the project's **registry** is published
+  for, as shadcn/ui is in React and shadcn-vue in Vue: 1–12 entries, in order, each a framework
+  of `frameworks` (it has its embed app and docs) mapped to `{ command }`, the command that
+  installs one item. The **first** framework's registry is `r/`, where a registry without
+  frameworks is; every other framework's is `r/<framework>/` (§7). `command` is an `npx` command
+  of words separated by single spaces, with `{name}` (the item) exactly once and optionally
+  `{namespace}` (`registry.namespace`), and no other placeholder:
+  `npx shadcn@latest add {namespace}/{name}`, `npx shadcn-vue@latest add {namespace}/{name}`,
+  `npx fragiola@latest add {name}` (a CLI that knows its registry takes the bare name). A
+  framework's name may not be a base's (both would be `r/<name>/`). Absent, the registry is one,
+  the first framework's of `frameworks`, installed with `npx shadcn@latest add {namespace}/{name}`
+  (v1.9).
+- `bases[].framework` (v1.10, optional): the framework a base is offered in. The bases are the
+  registry's **first** framework's (their registries are `r/<base>/`, beside its `r/`), so it can
+  only be that one, which is also its value when absent. `www` shows the base switch only while
+  that framework is chosen; under another, the project shows that framework's own embeds and
+  registry, and the reader's base choice is kept for when they come back.
 - `blocks` (v1.9, optional): the project ships a **Blocks page**, as shadcn/ui has: ready-made
   sections (a login form, a dashboard) shown one under the other, each in a large live preview
   with its code and its install command, served by `www` at `/<slug>/blocks/` (Featured) and
@@ -492,8 +518,9 @@ project's docs and header when `create` is declared.
 
 ### 5.6 Bases (v1.8)
 
-A project that declares `bases` (§2) ships, for every framework and every **non-default** base,
-the same embed app built on that base at `embed/<framework>/<base>/`, with base
+A project that declares `bases` (§2) ships, for the bases' framework (v1.10: the registry's first,
+§2; before v1.10 every framework) and every **non-default** base, the same embed app built on
+that base at `embed/<framework>/<base>/`, with base
 `<base>/embed/<framework>/<base>/` (the default base stays at `embed/<framework>/`):
 
 - its `index.html` and every other HTML file follow §5.1 (`noindex`, the theme before the first
@@ -505,7 +532,8 @@ the same embed app built on that base at `embed/<framework>/<base>/`, with base
 - the Create page (§5.5) is the default base's only.
 
 `www` loads `<base>/embed/<framework>/<base>/?id=<id>&theme=<name>` while a non-default base is
-chosen; switching base reloads the frame, as Reset does.
+chosen in the bases' framework; switching base reloads the frame, as Reset does. In any other
+framework it loads `embed/<framework>/` and shows no base switch.
 
 ## 6. Code shown to readers
 
@@ -523,7 +551,7 @@ setup command lists the registry items and packages the reader needs.
   domain root), merges the indexes, and **fails the build when two projects export the same
   item**.
 - `<InstallCommand item="x">` and the gallery's setup command render
-  `npx shadcn@latest add <namespace>/<x>`.
+  `npx shadcn@latest add <namespace>/<x>` (v1.10: the chosen framework's command, below).
 - v1.8, with `bases` (§2): the default base's items are `r/` as above; every other base exports
   `r/<base>/index.json` and `r/<base>/<name>.json` with **the same item names** and the same
   namespace (a reader switches base by pointing the namespace at another URL, the way shadcn's
@@ -531,6 +559,18 @@ setup command lists the registry items and packages the reader needs.
   build when two projects export the same item on the same base. The command does not change
   with the base: on a non-default base `www` adds, under it, the `components.json` entry that
   selects the base (`"<namespace>": { "url": "https://fragiola.com/r/<base>/{name}.json" }`).
+- v1.10, with `registry.frameworks` (§2): the first framework's items are `r/` as above (with
+  its bases, if any); every other framework exports `r/<framework>/index.json` and
+  `r/<framework>/<name>.json` with **the same item names** and the same namespace, so an item is
+  installed in each framework under one name. `www` serves them at `/r/<framework>/`, merges each
+  framework's indexes across projects, and fails the build when two projects export the same
+  item in the same framework. `<InstallCommand item>`, the gallery's setup command and a block's
+  install command render the **chosen framework's** `command` (`{name}` once per item,
+  `{namespace}` the namespace), the first framework's when the item's project has no registry in
+  the chosen one. Under a framework other than the first whose command names `{namespace}`,
+  `www` adds the `components.json` entry that points the namespace at that framework's registry
+  (`"<namespace>": { "url": "https://fragiola.com/r/<framework>/{name}.json" }`), as for a base; a
+  command without `{namespace}` resolves its registry itself and needs none.
 
 ## 8. What `www` validates
 
@@ -568,6 +608,14 @@ base's `r/<base>/`; block examples require `blocks` and `blocks` at least one bl
 declares the same blocks; `/blocks` and `/blocks/<category>` links only when declared, to a
 category and a block that exist; no `/examples/<id>` link to a block.
 
+v1.10 adds: `project.json` `registry.frameworks`, when present, is 1–12 frameworks of
+`frameworks`, none named like a base, each `{ command }` with a valid command; `bases[].framework`,
+when present, is the registry's first framework; for every framework but the first,
+`r/<framework>/index.json` and its items exist and list the same names as `r/index.json` (a
+missing item names the framework and the item); no item is listed twice in a framework's index;
+every block's item is in every framework's registry; no item is exported twice in the same
+framework across projects; the base embed apps are required in the bases' framework only.
+
 ## 9. Delivery
 
 `projects.json` in `www` lists `{ slug, repo, ref, localPath?, devUrl? }`. The deploy workflow
@@ -576,6 +624,22 @@ schedule, on demand, and on `repository_dispatch` sent by a project's CI after a
 default branch.
 
 ---
+
+## Changes in v1.10
+
+Additive: the file format is unchanged, `project.json` keeps `"contract": 1`, and a v1.9 export
+stays valid and renders the same.
+
+- `project.json` `registry.frameworks` (optional): a registry per framework, each with its
+  install command (§2). The first framework's registry stays at `r/`; every other one is at
+  `r/<framework>/`, with the same item names (§7).
+- `bases[].framework` (optional): the bases are one framework's, the registry's first (§2); their
+  embed apps are required in that framework only (§5.6).
+- `www` serves `/r/<framework>/` merged across projects, renders the chosen framework's install
+  command and `components.json` entry under `<InstallCommand>`, the gallery's setup command and the
+  Blocks page (falling back to the first framework), hides the base switch outside the bases'
+  framework, and lists each framework's registry and each item's per-framework install command in
+  the agent index (`registry.frameworks`, a component's `install`).
 
 ## Changes in v1.9
 

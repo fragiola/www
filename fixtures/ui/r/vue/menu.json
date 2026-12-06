@@ -1,0 +1,19 @@
+{
+    "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+    "name": "menu",
+    "type": "registry:lib",
+    "title": "menu family + parts factory",
+    "description": "The option list family — item, selectableItem, label, separator, shortcut, subTrigger, itemIndicator. Zero variants. Plus createMenuParts(P): a factory that takes a Base UI menu namespace and returns the styled wrappers (Item, SelectableItem, Label, Separator, Group, Shortcut, CheckboxItem, RadioGroup, RadioItem, SubTrigger, SubContent, Content, Sub). Shared by dropdown-menu, context-menu, select and combobox.",
+    "registryDependencies": [
+        "@fragiola/theme",
+        "@fragiola/cn",
+        "@fragiola/popup"
+    ],
+    "files": [
+        {
+            "path": "registry/vue/menu.vue",
+            "type": "registry:lib",
+            "content": "// menu for Vue (fixture)\n"
+        }
+    ]
+}

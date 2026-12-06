@@ -1,0 +1,15 @@
+{
+    "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+    "name": "palette-green",
+    "type": "registry:file",
+    "title": "Green palette",
+    "description": "Chromatic palette, hue ~150. Both themes, all six roles.",
+    "registryDependencies": ["@fragiola/theme"],
+    "files": [
+        {
+            "path": "registry/vue/palette-green.vue",
+            "type": "registry:file",
+            "content": "// palette-green for Vue (fixture)\n"
+        }
+    ]
+}

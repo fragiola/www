@@ -1,0 +1,15 @@
+{
+    "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+    "name": "settings-panel",
+    "type": "registry:block",
+    "title": "Settings panel",
+    "description": "A profile form and notification switches, side by side.",
+    "registryDependencies": ["@fragiola/field", "@fragiola/switch"],
+    "files": [
+        {
+            "path": "registry/vue/settings-panel.vue",
+            "type": "registry:block",
+            "content": "// settings-panel for Vue (fixture)\n"
+        }
+    ]
+}

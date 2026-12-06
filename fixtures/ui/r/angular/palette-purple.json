@@ -1,0 +1,15 @@
+{
+    "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+    "name": "palette-purple",
+    "type": "registry:file",
+    "title": "Purple palette",
+    "description": "Chromatic palette, hue ~300. Both themes, all six roles.",
+    "registryDependencies": ["@fragiola/theme"],
+    "files": [
+        {
+            "path": "registry/angular/palette-purple.ts",
+            "type": "registry:file",
+            "content": "// palette-purple for Angular (fixture)\n"
+        }
+    ]
+}

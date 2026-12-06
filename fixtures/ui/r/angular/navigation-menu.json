@@ -1,0 +1,19 @@
+{
+    "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+    "name": "navigation-menu",
+    "type": "registry:ui",
+    "title": "Navigation Menu",
+    "description": "A strip of triggers where each opens a morphing popup with a viewport that resizes between items. The popup is popup.content (the second consumer outside menus). The viewport morphs via the primitive's --popup-width/--popup-height CSS variables — no new popup member, no !important. Link renders Text.Link through render. The trigger's chevron rotates on open and sits on the inline end (ms-auto).",
+    "registryDependencies": [
+        "@fragiola/popup",
+        "@fragiola/text",
+        "@fragiola/clickable"
+    ],
+    "files": [
+        {
+            "path": "registry/angular/navigation-menu.ts",
+            "type": "registry:ui",
+            "content": "// navigation-menu for Angular (fixture)\n"
+        }
+    ]
+}

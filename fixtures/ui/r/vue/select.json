@@ -1,0 +1,19 @@
+{
+    "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+    "name": "select",
+    "type": "registry:ui",
+    "title": "Select",
+    "description": "The recombination test: field + popup + menu, declaring no new style. Trigger uses field.row + field.control; Content uses popup.content; Item uses menu.selectableItem; Indicator uses menu.itemIndicator. Installing after dropdown-menu and field writes exactly one file.",
+    "registryDependencies": [
+        "@fragiola/field",
+        "@fragiola/popup",
+        "@fragiola/menu"
+    ],
+    "files": [
+        {
+            "path": "registry/vue/select.vue",
+            "type": "registry:ui",
+            "content": "// select for Vue (fixture)\n"
+        }
+    ]
+}

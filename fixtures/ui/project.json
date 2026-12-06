@@ -3,10 +3,21 @@
     "slug": "ui",
     "title": "Fragiola UI",
     "description": "A copy-paste component library on two primitive bases and Tailwind v4. Six colour roles, any number of palettes.",
-    "frameworks": ["react"],
+    "frameworks": ["react", "vue", "angular"],
     "defaultFramework": "react",
     "registry": {
-        "namespace": "@fragiola"
+        "namespace": "@fragiola",
+        "frameworks": {
+            "react": {
+                "command": "npx shadcn@latest add {namespace}/{name}"
+            },
+            "vue": {
+                "command": "npx shadcn-vue@latest add {namespace}/{name}"
+            },
+            "angular": {
+                "command": "npx fragiola@latest add {name}"
+            }
+        }
     },
     "repository": "https://github.com/fragiola/ui",
     "keywords": [

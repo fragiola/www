@@ -1,0 +1,15 @@
+{
+    "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+    "name": "input",
+    "type": "registry:ui",
+    "title": "Input / Textarea / Numeric",
+    "description": "One input component — Input, Textarea and Numeric. None carry a border, background, height, radius, focus ring, invalid state or theme; the box comes from the row. Numeric is the thesis test: a control written from scratch with no box styling. Includes Input.Template.Simple — a composition template with at most 7 props, no appearance props.",
+    "registryDependencies": ["@fragiola/field"],
+    "files": [
+        {
+            "path": "registry/angular/input.ts",
+            "type": "registry:ui",
+            "content": "// input for Angular (fixture)\n"
+        }
+    ]
+}

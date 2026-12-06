@@ -1,0 +1,19 @@
+{
+    "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+    "name": "pagination",
+    "type": "registry:ui",
+    "title": "Pagination",
+    "description": "A strip of links where one is the current page. Every clickable part is Clickable — Link for pages, Previous/Next as Clickable.Link with an icon. No button style in this file. The current page carries aria-current=page and is distinguished by a fill strategy (variant=outline), never by a colour. Previous/next chevrons invert under RTL via rtl:rotate-180. Ships no page-computation logic.",
+    "registryDependencies": [
+        "@fragiola/clickable",
+        "@fragiola/theme",
+        "@fragiola/cn"
+    ],
+    "files": [
+        {
+            "path": "registry/angular/pagination.ts",
+            "type": "registry:ui",
+            "content": "// pagination for Angular (fixture)\n"
+        }
+    ]
+}

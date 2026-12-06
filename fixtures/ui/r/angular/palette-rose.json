@@ -1,0 +1,15 @@
+{
+    "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+    "name": "palette-rose",
+    "type": "registry:file",
+    "title": "Rose palette",
+    "description": "Chromatic palette, hue ~345. Distinct from danger (hue ~25) — reads as pink, not as an error state. Both themes, all six roles.",
+    "registryDependencies": ["@fragiola/theme"],
+    "files": [
+        {
+            "path": "registry/angular/palette-rose.ts",
+            "type": "registry:file",
+            "content": "// palette-rose for Angular (fixture)\n"
+        }
+    ]
+}

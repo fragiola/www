@@ -1,0 +1,15 @@
+{
+    "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+    "name": "palette-surface",
+    "type": "registry:file",
+    "title": "Surface palette",
+    "description": "The neutral floor palette. Both themes, all six roles.",
+    "registryDependencies": ["@fragiola/theme"],
+    "files": [
+        {
+            "path": "registry/vue/palette-surface.vue",
+            "type": "registry:file",
+            "content": "// palette-surface for Vue (fixture)\n"
+        }
+    ]
+}

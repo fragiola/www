@@ -1,0 +1,15 @@
+{
+    "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+    "name": "palette-surface-blue",
+    "type": "registry:file",
+    "title": "Surface-blue palette",
+    "description": "Neutral surface with a blue focus ring (~250). Neutrals identical to surface; only --palette-ring is chromatic. Both themes, all six roles.",
+    "registryDependencies": ["@fragiola/theme"],
+    "files": [
+        {
+            "path": "registry/vue/palette-surface-blue.vue",
+            "type": "registry:file",
+            "content": "// palette-surface-blue for Vue (fixture)\n"
+        }
+    ]
+}

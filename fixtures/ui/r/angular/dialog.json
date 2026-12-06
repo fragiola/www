@@ -1,0 +1,19 @@
+{
+    "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+    "name": "dialog",
+    "type": "registry:ui",
+    "title": "Dialog",
+    "description": "A modal layer — a centred panel over a scrim. Consumes the layer family through createLayerParts; declares only Root, Trigger, Portal and the centring transform. Title renders Text.Heading as=\"h2\" through render; Description renders Text.Paragraph. The close affordance is Clickable.Button variant=\"icon\" shape=\"square\" size=\"sm\" with an sr-only label, positioned with logical properties.",
+    "registryDependencies": [
+        "@fragiola/layer",
+        "@fragiola/text",
+        "@fragiola/clickable"
+    ],
+    "files": [
+        {
+            "path": "registry/angular/dialog.ts",
+            "type": "registry:ui",
+            "content": "// dialog for Angular (fixture)\n"
+        }
+    ]
+}

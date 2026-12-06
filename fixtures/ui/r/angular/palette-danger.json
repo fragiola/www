@@ -1,0 +1,15 @@
+{
+    "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+    "name": "palette-danger",
+    "type": "registry:file",
+    "title": "Danger palette",
+    "description": "Error, destructive action. Hue ~25. Applied automatically by [data-invalid]. Both themes, all six roles.",
+    "registryDependencies": ["@fragiola/theme"],
+    "files": [
+        {
+            "path": "registry/angular/palette-danger.ts",
+            "type": "registry:file",
+            "content": "// palette-danger for Angular (fixture)\n"
+        }
+    ]
+}

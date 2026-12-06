@@ -1,0 +1,20 @@
+{
+    "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+    "name": "progress",
+    "type": "registry:ui",
+    "title": "Progress",
+    "description": "The rail without the interaction. Determinate and indeterminate; the indeterminate animation respects prefers-reduced-motion. Fills from the inline start and inverts under RTL (logical properties from the primitive). Tone arrives as a palette class from outside (palette-orange), not a prop. Uses the track family (rail + fill).",
+    "registryDependencies": [
+        "@fragiola/theme",
+        "@fragiola/cn",
+        "@fragiola/track",
+        "@fragiola/text"
+    ],
+    "files": [
+        {
+            "path": "registry/angular/progress.ts",
+            "type": "registry:ui",
+            "content": "// progress for Angular (fixture)\n"
+        }
+    ]
+}
