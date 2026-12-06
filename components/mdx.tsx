@@ -156,3 +156,8 @@ export function getMDXComponents(slug?: string, components?: MDXComponents) {
         ...components,
     } satisfies MDXComponents;
 }
+
+// Not unused: every compiled page imports it (source.config.ts, `providerImportSource`).
+export function useMDXComponents(components?: MDXComponents) {
+    return getMDXComponents(undefined, components);
+}
