@@ -113,7 +113,7 @@ const subTrigger = tv({
 });
 
 const itemIndicator = tv({
-    base: "pointer-events-none absolute inset-e-2 flex size-4 items-center justify-center",
+    base: "pointer-events-none absolute inset-e-2 flex size-icon items-center justify-center",
 });
 
 // barItem — an item of a menubar (Menubar.Trigger): the button that opens
@@ -188,7 +188,7 @@ const navItem = tv({
         [&[data-popup-open][aria-haspopup]]:text-palette-contrast
         disabled:pointer-events-none disabled:opacity-50
         aria-disabled:pointer-events-none aria-disabled:opacity-50
-        transition-[width,height,padding]
+        transition-[width,height,padding] duration-200
         [&>span:last-child]:truncate
     `,
     ],

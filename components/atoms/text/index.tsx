@@ -59,19 +59,17 @@ const Paragraph = React.forwardRef<
     return (
         <p
             ref={ref}
-            className={cn(
-                "text-palette-contrast text-sm transition-all",
-                className,
-            )}
+            className={cn("text-palette-contrast text-sm", className)}
             {...rest}
         />
     );
 });
 
 // The link's look (docs/visual-language.md, Type): `contrast`, underlined in
-// `line`, the underline taking the text's colour on hover. Shared with the
+// `line`, the underline taking the text's colour on hover, at the size of
+// the text it sits in (a link inherits: no `text-*` of its own). Shared with the
 // Link component (`ui/link.tsx`), which adds its states.
-const LINK_TEXT = `${foundation.focus()} rounded-sm text-palette-contrast text-sm underline decoration-palette-line underline-offset-4 transition-colors duration-150 hover:decoration-current`;
+const LINK_TEXT = `${foundation.focus()} rounded-sm text-palette-contrast underline decoration-palette-line underline-offset-4 transition-colors duration-150 hover:decoration-current`;
 
 // A plain <a>. Consumers wire Next's or TanStack's Link through `render` —
 // Fragiola ships one polymorphism mechanism and it is `render`, never asChild.
@@ -90,12 +88,7 @@ const Clickable = React.forwardRef<
         <button
             type="button"
             ref={ref}
-            className={cn(
-                foundation.focus(),
-                "inline",
-                "rounded-sm text-palette-contrast text-sm underline decoration-palette-line underline-offset-4 transition-colors duration-150 hover:decoration-current",
-                className,
-            )}
+            className={cn("inline", LINK_TEXT, className)}
             {...rest}
         />
     );
@@ -140,7 +133,7 @@ const Label = React.forwardRef<
         <label
             ref={ref}
             className={cn(
-                "text-palette-contrast text-sm font-medium block",
+                "text-palette-accent text-sm font-medium block",
                 className,
             )}
             {...rest}

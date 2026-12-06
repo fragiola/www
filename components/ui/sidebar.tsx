@@ -440,8 +440,11 @@ function SidebarRoot({
                             variant === "sidebar" &&
                                 side === "end" &&
                                 "border-s",
+                            // The raised frame without its palette class: the
+                            // Root declares the palette, and a swap on it
+                            // must reach this card.
                             variant === "floating" &&
-                                "rounded-lg border border-palette-line shadow-sm",
+                                foundation.panel({ class: "shadow-sm" }),
                         )}
                     >
                         {children}
@@ -503,7 +506,7 @@ function SidebarRail({ className, ...props }: React.ComponentProps<"button">) {
             className={cn(
                 "visible absolute inset-y-0 z-20 hidden w-4 cursor-ew-resize outline-none",
                 "group-data-[state]/sidebar:block",
-                "after:absolute after:inset-y-0 after:inset-x-[7px] after:transition-colors hover:after:bg-palette-line",
+                "after:absolute after:inset-y-0 after:inset-x-[calc(50%-1px)] after:transition-colors after:duration-150 hover:after:bg-palette-line",
                 "group-data-[side=start]/sidebar:-end-2 group-data-[side=end]/sidebar:-start-2",
                 "group-data-[collapsible=offcanvas]/sidebar:group-data-[side=start]/sidebar:-end-4",
                 "group-data-[collapsible=offcanvas]/sidebar:group-data-[side=end]/sidebar:-start-4",
@@ -529,6 +532,8 @@ function SidebarInset({ className, ...props }: React.ComponentProps<"main">) {
                 "palette-surface relative flex w-full min-w-0 flex-1 flex-col bg-palette-base",
                 "@2xl/sidebar:group-has-[[data-slot=sidebar][data-variant=inset]]/sidebar-wrapper:m-2",
                 "@2xl/sidebar:group-has-[[data-slot=sidebar][data-variant=inset]]/sidebar-wrapper:rounded-lg",
+                "@2xl/sidebar:group-has-[[data-slot=sidebar][data-variant=inset]]/sidebar-wrapper:border",
+                "@2xl/sidebar:group-has-[[data-slot=sidebar][data-variant=inset]]/sidebar-wrapper:border-palette-line",
                 "@2xl/sidebar:group-has-[[data-slot=sidebar][data-variant=inset]]/sidebar-wrapper:shadow-sm",
                 "@2xl/sidebar:group-has-[[data-slot=sidebar][data-variant=inset][data-side=start][data-state=expanded]]/sidebar-wrapper:ms-0",
                 "@2xl/sidebar:group-has-[[data-slot=sidebar][data-variant=inset][data-side=end][data-state=expanded]]/sidebar-wrapper:me-0",
@@ -871,7 +876,7 @@ function SidebarMenuSkeleton({
             )}
             {...props}
         >
-            {showIcon ? <Skeleton className="size-4" /> : null}
+            {showIcon ? <Skeleton className="size-icon" /> : null}
             <Skeleton
                 className="h-4 max-w-(--skeleton-width) flex-1"
                 style={{ "--skeleton-width": width } as React.CSSProperties}
