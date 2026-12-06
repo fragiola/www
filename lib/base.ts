@@ -7,6 +7,10 @@ import type * as React from "react";
 //
 // - DirectionProvider: the direction the primitives read (RTL: keyboard
 //   navigation, slider direction, submenu sides).
+// - useDirection: that direction, for a shared component that resolves a
+//   side against it (the sidebar).
+// - useRender: the base's render hook, for a shared part that takes `render`
+//   without wrapping a primitive (the sidebar's group label and buttons).
 // - useProvidedDirection: the direction a DirectionProvider of this base
 //   gives, for the primitives-backed components (lib/primitives-backed.tsx),
 //   which read Fragiola Primitives' own; `undefined` leaves them theirs.
@@ -26,7 +30,11 @@ import type * as React from "react";
 // does on Base UI.
 
 export { Collapsible as CollapsiblePrimitive } from "@fragiola/primitives-react/collapsible";
-export { DirectionProvider } from "@fragiola/primitives-react/direction";
+export {
+    DirectionProvider,
+    useDirection,
+} from "@fragiola/primitives-react/direction";
+export { useRender } from "@fragiola/primitives-react/render";
 
 /**
  * Nothing to pass on: on this base the primitives-backed components read the

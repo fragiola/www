@@ -195,6 +195,20 @@ const disabled = tv({
     `,
 });
 
+// grip — what a drag handle is: a small square with the grip icon at
+// Clickable's `icon` size, secondary until the pointer or a hold lights it.
+// Grid Layout's drag handle, DnD's and Query Builder's compose it; each
+// lights it from its own package's state (the hover, the hold, the
+// disabled dim) and adds the focus ring it needs. A resize handle is not a
+// grip: it is the `handle` family's bar, drawn by the `data-handle` axis.
+const grip = tv({
+    base: `
+        inline-flex size-6 shrink-0 items-center justify-center rounded-md
+        text-palette-accent/85 transition-colors duration-150
+        [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-icon
+    `,
+});
+
 // secondary — text that supports other text: descriptions, captions,
 // placeholders. `accent` at 85%, the measured value that clears AA on every
 // neutral surface (AGENTS.md, "Secondary text").
@@ -221,4 +235,5 @@ export const foundation = {
     knob,
     disabled,
     secondary,
+    grip,
 };

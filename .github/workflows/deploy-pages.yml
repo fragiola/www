@@ -26,8 +26,9 @@
 #     Uploads the export as the artifact export-<slug>. One runner per project: thirteen side by
 #     side on one 16 GB runner ran it out of memory;
 #   - build — downloads every export into .sources/, `pnpm sources:collect` (the origin entries
-#     merged, then the contract checks across exports), then `pnpm build` → out/ (which refuses
-#     anything but exports synced from those commits);
+#     merged, then the contract checks across exports), `pnpm registry:copy --check` (a warning
+#     when the site's Fragiola UI copies are behind ui's registry), then `pnpm build` → out/
+#     (which refuses anything but exports synced from those commits);
 #   - deploy — publishes out/ to Pages, from main only, once the build succeeded and every job
 #     that ran has passed.
 #
@@ -343,6 +344,13 @@ jobs:
 
       # the origin entries merged into .sources/.origin.json, then the checks across exports
       - run: pnpm sources:collect
+
+      # The Fragiola UI components the site is built with are copies of ui's registry (AGENTS.md,
+      # rule 3). This is the one job with ui's real export: a copy behind it is reported as a
+      # warning on the run, never a failure (a merge in ui must not stop every project's deploy).
+      # The fix is a re-copy in this repo: `pnpm registry:copy` after syncing ui.
+      - name: Report vendored Fragiola UI copies behind ui's registry
+        run: pnpm registry:copy --check || echo "::warning title=Vendored Fragiola UI copies are behind ui's registry::Run pnpm registry:copy against ui's current export and commit the result (AGENTS.md, rule 3)."
 
       - uses: actions/cache@v6
         with:

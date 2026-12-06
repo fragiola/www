@@ -97,6 +97,20 @@ describe("the deploy workflow", () => {
             ).toBe(true);
         });
 
+        // the one job with ui's real export; drift is a warning: ui merging must not stop a deploy
+        test("the build reports vendored UI copies behind ui's registry, without failing", () => {
+            const line = runs(jobs.build)
+                .split("\n")
+                .find((run) => run.includes("registry:copy"));
+            expect(line).toMatch(
+                /^pnpm registry:copy --check \|\| echo "::warning /,
+            );
+            const build = runs(jobs.build);
+            expect(build.indexOf("pnpm sources:collect")).toBeLessThan(
+                build.indexOf("pnpm registry:copy --check"),
+            );
+        });
+
         test("deploys only after a successful build", () => {
             expect(jobs.deploy?.if).toContain(
                 "needs.build.result == 'success'",

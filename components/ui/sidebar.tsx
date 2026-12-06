@@ -1,7 +1,5 @@
 "use client";
 
-import { useDirection } from "@fragiola/primitives-react/direction";
-import { useRender } from "@fragiola/primitives-react/render";
 import { PanelLeftIcon } from "lucide-react";
 import * as React from "react";
 import { tv, type VariantProps } from "tailwind-variants";
@@ -10,7 +8,7 @@ import { Clickable } from "@/components/atoms/clickable";
 import { Input } from "@/components/atoms/fields";
 import { foundation } from "@/components/families/foundation";
 import { menu } from "@/components/families/menu";
-import type { RenderComponentProps } from "@/lib/base";
+import { type RenderComponentProps, useDirection, useRender } from "@/lib/base";
 import { cn } from "@/lib/cn";
 import { Drawer } from "@/components/ui/drawer";
 import { Field } from "@/components/ui/field";
