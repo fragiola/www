@@ -262,9 +262,10 @@ export default function Home() {
                         description={ui.description}
                     >
                         <Features columns={3}>
-                            <Feature title="Base UI and Tailwind v4">
-                                Accessible building blocks from Base UI, painted
-                                with Tailwind v4 utilities.
+                            <Feature title="Two bases and Tailwind v4">
+                                Accessible building blocks from Fragiola
+                                Primitives, the default base, or Base UI,
+                                painted with Tailwind v4 utilities.
                             </Feature>
                             <Feature title="The code is yours">
                                 Installed with the shadcn CLI from the{" "}

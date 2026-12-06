@@ -73,6 +73,18 @@ test("the fixtures' build takes the fixtures only", () => {
     const run = prepare(["--fixtures"]);
     expect(run.status).toBe(1);
     expect(run.stderr).toContain("does not hold the fixtures");
+    // the message names the command that works: --fixtures does not choose the folder
+    expect(run.stderr).toContain(
+        "run `pnpm sources:fixtures`, then `FRAGIOLA_SOURCES=.sources-fixtures pnpm prepare:site --fixtures`",
+    );
+});
+
+test("the fixtures' build on an unfilled fixtures folder says how to fill it", () => {
+    const run = prepare(["--fixtures"], {
+        FRAGIOLA_SOURCES: join(temp, "nothing"),
+    });
+    expect(run.status).toBe(1);
+    expect(run.stderr).toContain("does not hold the fixtures");
 });
 
 describe("the publishing build takes the projects' exports only", () => {

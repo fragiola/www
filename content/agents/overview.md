@@ -18,7 +18,8 @@ Fragiola ships components in **two different ways**. Before you use one, know wh
 
 ### Fragiola UI: source code through the shadcn registry
 
-Fragiola UI is built on Base UI and Tailwind v4.
+Fragiola UI is built on headless primitives and Tailwind v4. It comes on two bases with the same
+catalog: Fragiola Primitives (the default) and Base UI.
 
 1. Add the registry to the project's `components.json` once:
 
