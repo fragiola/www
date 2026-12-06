@@ -11,4 +11,7 @@ The MCP server reads files the site publishes for agents. Any agent or tool can 
 | [`/agents/index.json`](https://fragiola.com/agents/index.json) | Every project, its kind, packages, pages, examples and components. |
 | [`/agents/overview.md`](https://fragiola.com/agents/overview.md) | The ecosystem, written for agents. |
 
-Every docs page also has a Markdown copy at `/agents/<project>/<path>.md`.
+Every docs page also has a Markdown copy at `/agents/<project>/<path>.md`. A page that shows
+code for several frameworks also has one copy per framework, at
+`/agents/<project>/<path>.<framework>.md`, with that framework's code alone. The index names them in
+the page's `frameworkMarkdown`.

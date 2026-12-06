@@ -64,6 +64,11 @@ export interface AgentPage {
     api: boolean;
     url: string;
     markdown: string;
+    /**
+     * The page for one framework, by framework: only on a page with `<Framework>` content, one
+     * file per framework of the project, each without the other frameworks' blocks.
+     */
+    frameworkMarkdown?: Record<string, string>;
 }
 
 export interface AgentExample {
@@ -225,7 +230,24 @@ function blockCategories(
     return blocks;
 }
 
-/** A page's Markdown: its title and description, then its body with the vocabulary lowered. */
+/** Whether a page has `<Framework>` content (read from the MDX parse, like everything else). */
+export function hasFrameworkContent(source: string): boolean {
+    let found = false;
+    lowerPage(source, {
+        link: (href) => href,
+        element(name, _props, children) {
+            if (name === "Framework") found = true;
+            return children;
+        },
+    });
+    return found;
+}
+
+/**
+ * A page's Markdown: its title and description, then its body with the vocabulary lowered. With
+ * `framework`, the page for that framework alone: its `<Framework>` blocks in place, unlabelled,
+ * and the other frameworks' blocks left out.
+ */
 export function pageMarkdown(
     source: string,
     slug: string,
@@ -233,6 +255,8 @@ export function pageMarkdown(
     namespace: string | undefined,
     /** v1.9: the block examples' categories, by id: they are on the Blocks page, not the gallery */
     blocks: ReadonlyMap<string, string> = new Map(),
+    /** only this framework's `<Framework>` blocks; undefined keeps them all, each labelled */
+    framework?: string,
 ): string {
     const frontmatter = readFrontmatter(source) ?? {};
     const title = String(frontmatter.title ?? "");
@@ -289,7 +313,9 @@ export function pageMarkdown(
                     return `- [${text("title")}](${link(text("href"))})${about}`;
                 }
                 case "Framework":
-                    return `**For ${text("name")}:**\n\n${children}`;
+                    if (framework === undefined)
+                        return `**For ${text("name")}:**\n\n${children}`;
+                    return text("name") === framework ? children : "";
                 default:
                     // the landing vocabulary (Hero, Section, Feature, Pills) never reaches a
                     // docs page (the contract checks it); keep its text, if any
@@ -489,21 +515,60 @@ export function buildAgentFiles(
         const blocks = blockCategories(source.manifests);
         for (const { page, file } of sidebarPages(source.dir, config)) {
             const markdown = `/agents/${source.slug}/${page.path}.md`;
+            const text = readFileSync(file, "utf8");
+            // a page with <Framework> content also has one file per framework of the project
+            const frameworkMarkdown = hasFrameworkContent(text)
+                ? Object.fromEntries(
+                      info.frameworks.map((framework) => [
+                          framework,
+                          `/agents/${source.slug}/${page.path}.${framework}.md`,
+                      ]),
+                  )
+                : undefined;
             pages.push({
                 ...page,
                 url: `/${source.slug}/docs/${page.path}/`,
                 markdown,
+                ...(frameworkMarkdown && info.frameworks.length > 0
+                    ? { frameworkMarkdown }
+                    : {}),
             });
             files.push({
                 path: markdown,
                 content: pageMarkdown(
-                    readFileSync(file, "utf8"),
+                    text,
                     source.slug,
                     site,
                     namespace,
                     blocks,
                 ),
             });
+            for (const [framework, path] of Object.entries(
+                frameworkMarkdown ?? {},
+            )) {
+                files.push({
+                    path,
+                    content: pageMarkdown(
+                        text,
+                        source.slug,
+                        site,
+                        namespace,
+                        blocks,
+                        framework,
+                    ),
+                });
+            }
+        }
+        // one file, one page: a per-framework file never takes another page's path
+        const taken = new Set(pages.map((entry) => entry.markdown));
+        for (const entry of pages) {
+            for (const path of Object.values(entry.frameworkMarkdown ?? {})) {
+                if (taken.has(path)) {
+                    throw new Error(
+                        `agent index: ${source.slug}'s docs page "${entry.path}" would write ${path}, which is another page's Markdown`,
+                    );
+                }
+            }
         }
 
         // v1.9: the Blocks pages, after the docs pages (and never a component's docs page)
