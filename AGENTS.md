@@ -147,6 +147,11 @@ lib/agents.ts               the agent index: /agents/index.json (fragiola/cli do
                             pages (v1.9) as `pages` entries after the docs pages (v1 has no field of
                             their own), each with its Markdown (/agents/<slug>/blocks[/<category>].md)
 content/agents/overview.md  the ecosystem for AI agents, hand-written (served as /agents/overview.md)
+lib/search.ts               the site's search, Node-free: the pages index (every page's title, description and
+                            headings: /api/search/pages) and one text index per project or docs space
+                            (/api/search/text/<slug>); a search reads the current space's text and the pages
+                            index, the other spaces' text only from the dialog's "Every project's text" chip
+lib/search-index.ts         those indexes, built at build time (server only)
 lib/seo.ts                  titles, meta descriptions, canonical URLs, Open Graph/Twitter, JSON-LD (rule 10)
 lib/site-paths.ts           the AI agents space (AI_SPACE) and its entry paths, import-free (client components, scripts)
 lib/package-managers.ts     the install command per package manager (pnpm, npm, yarn, bun)
@@ -155,11 +160,12 @@ lib/brand.ts                the mark and the brand's colours, each a token of th
 lib/feature-headings.ts     a remark step: a <Feature> outside a <Section> is an h2 (§3.4)
 lib/agent-band.ts           a remark step: the agent band on every landing, after its top-level showcase
                             <Example>, else after its <Hero> (§3.5, v1.7)
-app/                        / (organization), /ai/docs (the AI agents docs, content/ai/; /ai/, /mcp/ and /skills/ redirect into them), /[project] (landing), /[project]/docs, /[project]/examples, /[project]/create (v1.6, only for a project declaring it), /[project]/blocks and /[project]/blocks/[category] (v1.9, likewise), /api/search
+app/                        / (organization), /ai/docs (the AI agents docs, content/ai/; /ai/, /mcp/ and /skills/ redirect into them), /[project] (landing), /[project]/docs, /[project]/examples, /[project]/create (v1.6, only for a project declaring it), /[project]/blocks and /[project]/blocks/[category] (v1.9, likewise), /api/search/pages and /api/search/text/[space] (the search indexes)
                             + the metadata routes: robots.ts, sitemap.ts, manifest.ts (force-static),
                               og.png/ and [project]/og.png/ (the share images, next/og at build),
                               icon.svg, favicon.ico, apple-icon.png (pnpm brand:icons)
 components/site-header.tsx  the header of the landings and the gallery (rule 9)
+components/search.tsx, search-dialog.tsx  the search dialog (Fumadocs' parts over lib/search.ts), loaded when it opens
 components/site-controls.tsx  the wordmark, search, theme and GitHub mark the header and the docs share
 components/docs-chrome.tsx  the docs' navigation (rule 9): the sidebar's top and footer, the panel's corner
 components/docs-space-layout.tsx, docs-space-page.tsx  a docs layout and page, for a project or a docs space

@@ -1,7 +1,9 @@
 import { RootProvider } from "fumadocs-ui/provider/next";
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
+import { SiteSearch } from "@/components/search";
 import { BRAND } from "@/lib/brand";
+import { getDocsSpaces } from "@/lib/projects";
 import { SITE_DESCRIPTION, SITE_TITLE, SITE_URL } from "@/lib/seo";
 import { STORAGE_KEYS, storageMigrationScript } from "@/lib/storage";
 import "./globals.css";
@@ -28,7 +30,8 @@ export const viewport: Viewport = {
 // §5.1). The script in <head> moves the keys written before the `@fragiola:` prefix
 // (lib/storage.ts); it runs before next-themes' script in <body> reads the theme.
 //
-// Search is static: app/api/search is exported as a file and queried in the browser.
+// Search is static: the indexes under app/api/search are exported as files and queried in the
+// browser (lib/search.ts).
 export default function RootLayout({ children }: { children: ReactNode }) {
     return (
         <html lang="en" suppressHydrationWarning>
@@ -43,9 +46,17 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <body className="palette-surface flex min-h-screen flex-col">
                 <RootProvider
                     search={{
-                        // the dialog (and Orama) load when it opens, not with every page
+                        // the dialog (and the search engine) load when it opens, not with
+                        // every page
                         preload: false,
-                        options: { type: "static", api: "/api/search" },
+                        SearchDialog: SiteSearch,
+                        // the docs spaces: one text index each (lib/search.ts)
+                        options: {
+                            tags: getDocsSpaces().map((space) => ({
+                                name: space.title,
+                                value: space.slug,
+                            })),
+                        },
                     }}
                     theme={{
                         attribute: ["class", "data-theme"],

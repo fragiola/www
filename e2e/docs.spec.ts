@@ -27,11 +27,13 @@ async function search(page: Page, query: string) {
     return dialog;
 }
 
-// from dockable's docs, a term of ui's: the search crosses projects (the index itself holds
-// every project's terms, below)
+// The index is split (lib/search.ts): the pages index (titles, descriptions, headings of every
+// project) and one text index per project. From dockable's docs, a term that is only in ui's
+// body text: the search crosses projects once the reader asks for every project's text.
 test('search finds "palette-danger" across projects', async ({ page }) => {
     const errors = collectErrors(page);
     const dialog = await search(page, "palette-danger");
+    await dialog.getByRole("button", { name: "Every project's text" }).click();
     const result = dialog
         .getByRole("button")
         .filter({ hasText: /palette-danger/i })
@@ -45,20 +47,120 @@ test('search finds "palette-danger" across projects', async ({ page }) => {
     expect(errors).toEqual([]);
 });
 
-test("the static search index covers every project and the landings", {
+/** The search index files a page has requested, as paths under /api/search/. */
+function indexRequests(page: Page): string[] {
+    const requests: string[] = [];
+    page.on("request", (request) => {
+        const { pathname } = new URL(request.url());
+        if (pathname.startsWith("/api/search/")) {
+            requests.push(pathname.slice("/api/search/".length));
+        }
+    });
+    return requests;
+}
+
+test("a search reads the pages index and the current project's text; the other projects' text only when asked", async ({
+    page,
+}) => {
+    const requests = indexRequests(page);
+    // a term of dockable's body text, then another project's page by its title and by a heading
+    const dialog = await search(page, "popoutURL");
+    await expect(
+        dialog
+            .getByRole("button")
+            .filter({ hasText: /popoutURL/ })
+            .first(),
+    ).toBeVisible();
+    await dialog.getByPlaceholder("Search").fill("Dropdown Menu");
+    await expect(
+        dialog.getByRole("button").filter({ hasText: "Dropdown Menu" }).first(),
+    ).toBeVisible();
+    await dialog.getByPlaceholder("Search").fill("Destructive tone");
+    const heading = dialog
+        .getByRole("button")
+        .filter({ hasText: "Destructive tone" })
+        .first();
+    await expect(heading).toBeVisible();
+    expect(requests.sort()).toEqual(["pages", "text/dockable"]);
+
+    // only in ui's body text: not found (whatever else the words match) until the reader asks
+    // for every project's text; then every other project's text index is read, each once
+    await dialog.getByPlaceholder("Search").fill("palette-danger");
+    const everywhere = dialog.getByRole("button", {
+        name: "Every project's text",
+    });
+    await expect(everywhere).toHaveAttribute("aria-pressed", "false");
+    await expect(dialog.getByRole("button").first()).toBeVisible();
+    await expect(
+        dialog.getByRole("button").filter({ hasText: /palette-danger/i }),
+    ).toHaveCount(0);
+    expect(requests.sort()).toEqual(["pages", "text/dockable"]);
+    await everywhere.click();
+    await expect(everywhere).toHaveAttribute("aria-pressed", "true");
+    await expect(
+        dialog
+            .getByRole("button")
+            .filter({ hasText: /palette-danger/i })
+            .first(),
+    ).toBeVisible();
+    expect(requests.sort()).toEqual(
+        [
+            "pages",
+            "text/ai",
+            ...PROJECTS.map(({ project }) => `text/${project.slug}`),
+        ].sort(),
+    );
+
+    // and back: the chip toggles
+    await everywhere.click();
+    await expect(everywhere).toHaveAttribute("aria-pressed", "false");
+    await dialog.getByPlaceholder("Search").fill("Destructive tone");
+    await heading.click();
+    await expect(page).toHaveURL(
+        /\/ui\/docs\/menus\/dropdown-menu\/#destructive-tone$/,
+    );
+});
+
+test("on the organization's landing a search reads the pages index alone", async ({
+    page,
+}) => {
+    const requests = indexRequests(page);
+    await page.goto("");
+    await page.keyboard.press("ControlOrMeta+k");
+    const dialog = page.getByRole("dialog");
+    await dialog.getByPlaceholder("Search").fill("Popouts");
+    await expect(
+        dialog.getByRole("button").filter({ hasText: "Popouts" }).first(),
+    ).toBeVisible();
+    expect(requests).toEqual(["pages"]);
+});
+
+test("the static search indexes cover every project and the landings", {
     tag: "@serve",
 }, async ({ request }) => {
-    const response = await request.get("api/search");
-    expect(response.ok()).toBe(true);
-    const index = await response.text();
-    for (const term of [
-        "popoutURL",
-        "palette-danger",
-        '"/dockable/"',
-        '"/ui/"',
-    ]) {
-        expect(index).toContain(term);
+    const read = async (index: string) => {
+        const response = await request.get(`api/search/${index}`);
+        expect(response.ok(), index).toBe(true);
+        return response.text();
+    };
+    // the pages index: every project's landing and pages, their headings, no body text
+    const pages = await read("pages");
+    for (const { project } of PROJECTS) {
+        expect(pages).toContain(`"/${project.slug}/"`);
     }
+    expect(pages).toContain("Destructive tone");
+    expect(pages).not.toContain("palette-danger");
+    // a text index per project and docs space: its body text
+    for (const { project } of PROJECTS) {
+        expect(await read(`text/${project.slug}`)).toContain(
+            `"/${project.slug}/"`,
+        );
+    }
+    expect(await read("text/dockable")).toContain("popoutURL");
+    expect(await read("text/ui")).toContain("palette-danger");
+    expect(await read("text/ai")).toContain('"/ai/docs/mcp/"');
+    // the one file for the whole site is gone
+    expect((await request.get("api/search")).ok()).toBe(false);
 });
 
 test("pages render without errors", async ({ page }) => {
