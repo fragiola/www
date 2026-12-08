@@ -1,0 +1,10 @@
+{
+    "contract": 1,
+    "slug": "command-bus",
+    "title": "Command Bus",
+    "description": "A typed command bus for app logic: declare actions, handle them anywhere, and decide what overlapping calls do, with cancellation and sync updates.",
+    "frameworks": ["react", "vue", "angular", "svelte"],
+    "defaultFramework": "react",
+    "repository": "https://github.com/fragiola/command-bus",
+    "keywords": ["command bus", "typed actions", "concurrency"]
+}
