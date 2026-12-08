@@ -1,0 +1,60 @@
+{
+    "files": {
+        "counter/index.svelte": {
+            "lang": "svelte",
+            "content": "<script lang=\"ts\">\n    import { createCommand } from \"@fragiola/command-bus-svelte\";\n\n    // Counter: a placeholder source of the www fixture.\n</script>\n\n<div></div>\n"
+        },
+        "concurrency-playground/index.svelte": {
+            "lang": "svelte",
+            "content": "<script lang=\"ts\">\n    import { createCommand } from \"@fragiola/command-bus-svelte\";\n\n    // Concurrency playground: a placeholder source of the www fixture.\n</script>\n\n<div></div>\n"
+        },
+        "search/index.svelte": {
+            "lang": "svelte",
+            "content": "<script lang=\"ts\">\n    import { createCommand } from \"@fragiola/command-bus-svelte\";\n\n    // Search: a placeholder source of the www fixture.\n</script>\n\n<div></div>\n"
+        }
+    },
+    "examples": [
+        {
+            "id": "counter",
+            "title": "Counter",
+            "description": "The first commands: buttons dispatch actions, one component handles them, and a transition disables Reset while it runs.",
+            "level": "basics",
+            "order": 1,
+            "features": ["useHandle", "useTransition", "drop"],
+            "docs": "/docs/getting-started/first-command",
+            "layout": "fill",
+            "height": 360,
+            "files": ["counter/index.svelte"],
+            "registry": [],
+            "packages": ["@fragiola/command-bus-svelte"]
+        },
+        {
+            "id": "concurrency-playground",
+            "title": "Concurrency playground",
+            "description": "One card per policy: run the same slow command several times and watch what parallel, latest, drop, queue, queue-latest and share each do.",
+            "level": "concurrency",
+            "order": 1,
+            "features": ["concurrency", "CommandAborted", "useTransition"],
+            "docs": "/docs/getting-started/introduction",
+            "layout": "fill",
+            "height": 520,
+            "files": ["concurrency-playground/index.svelte"],
+            "registry": [],
+            "packages": ["@fragiola/command-bus-svelte"]
+        },
+        {
+            "id": "search",
+            "title": "Search",
+            "description": "Search as you type: the keystrokes are debounced, only the latest request runs and the stale ones are aborted.",
+            "level": "concurrency",
+            "order": 2,
+            "features": ["debounce", "latest", "signal"],
+            "docs": "/docs/getting-started/first-command",
+            "layout": "fill",
+            "height": 420,
+            "files": ["search/index.svelte"],
+            "registry": [],
+            "packages": ["@fragiola/command-bus-svelte"]
+        }
+    ]
+}

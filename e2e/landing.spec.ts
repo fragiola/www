@@ -305,7 +305,7 @@ test("the agent band on every landing, once, after the showcase (else the hero)"
     page,
 }) => {
     // v1.7 (§3.5): www's, the same on every landing; dockable, data-grid, primitives, calendar,
-    // gantt, query-builder and pivot-table have a showcase
+    // gantt, query-builder, pivot-table and command-bus have a showcase
     const after = {
         dockable: '[data-variant="showcase"]',
         "data-grid": '[data-variant="showcase"]',
@@ -320,6 +320,7 @@ test("the agent band on every landing, once, after the showcase (else the hero)"
         gantt: '[data-variant="showcase"]',
         "query-builder": '[data-variant="showcase"]',
         "pivot-table": '[data-variant="showcase"]',
+        "command-bus": '[data-variant="showcase"]',
     };
     for (const [slug, previous] of Object.entries(after)) {
         await page.goto(`${slug}/`);
@@ -516,6 +517,36 @@ test("pivot-table's showcase, the full UI, in every framework", async ({
         await page.goto("pivot-table/");
         const block = page.locator(
             '[data-example="full-ui"][data-variant="showcase"]',
+        );
+        const frame = await expectReady(block);
+        await expect(frame).toHaveAttribute("data-framework", framework);
+        await expect(embed(block).getByTestId("stage")).toHaveAttribute(
+            "data-example-theme",
+            "dark",
+        );
+        expect(errors).toEqual([]);
+        await page.close();
+    }
+});
+
+test("command-bus's showcase, the concurrency playground, in every framework", async ({
+    browser,
+}) => {
+    // the command-bus fixture's showcase is its `concurrency-playground` (theme `light`), a fill
+    // example with no overlay, embedded by React, Vue, Angular and Svelte (fixtures/README.md).
+    // The site opens in dark: the page's light theme is set aside for the first dark one
+    // (AGENTS.md rule 4)
+    for (const framework of ["react", "vue", "angular", "svelte"]) {
+        const page = await browser.newPage();
+        await page.addInitScript((chosen) => {
+            if (window === window.top) {
+                localStorage.setItem("@fragiola:framework", chosen);
+            }
+        }, framework);
+        const errors = collectErrors(page);
+        await page.goto("command-bus/");
+        const block = page.locator(
+            '[data-example="concurrency-playground"][data-variant="showcase"]',
         );
         const frame = await expectReady(block);
         await expect(frame).toHaveAttribute("data-framework", framework);

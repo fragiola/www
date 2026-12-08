@@ -89,5 +89,12 @@
         "ref": "main",
         "localPath": "../pivot-table",
         "devUrl": "http://localhost:5199"
+    },
+    {
+        "slug": "command-bus",
+        "repo": "https://github.com/fragiola/command-bus.git",
+        "ref": "main",
+        "localPath": "../command-bus",
+        "devUrl": "http://localhost:5200"
     }
 ]

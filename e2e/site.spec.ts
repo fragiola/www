@@ -108,7 +108,7 @@ test("the organization's landing: what Fragiola is, live, one palette, your agen
         /React/,
     );
     await expect(page.getByTestId("frameworks-line")).toHaveText(
-        /framework-free core.*React, Vue and Angular today\./,
+        /framework-free core.*React, Vue, Angular and Svelte today\./,
     );
     // the examples, then the agent: no docs in the hero
     const actions = hero.getByRole("link");

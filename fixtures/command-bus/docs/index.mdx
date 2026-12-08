@@ -1,0 +1,22 @@
+---
+title: Command Bus — typed commands for app logic
+description: Declare your actions once, handle them wherever the logic lives, and say what overlapping calls do. Cancellation, debounce and instant sync updates included.
+layout: landing
+---
+
+<Hero
+    eyebrow="@fragiola/command-bus · React · Vue · Angular · Svelte"
+    title="Every interaction is a command. You decide what happens when two overlap."
+    description="A small typed bus between the code that asks and the code that knows how: buttons dispatch actions, handles run them, and overlapping calls follow a policy you declare."
+    actions={[
+        { label: "Browse the {examples} examples", href: "/examples", variant: "primary", icon: "arrow" },
+        { label: "Set up your agent", href: "/ai", variant: "secondary" },
+        { label: "Read the docs", href: "/docs/getting-started/introduction", variant: "ghost" },
+    ]}
+/>
+
+<Example id="concurrency-playground" variant="showcase" theme="light" label="One command, six answers to “it was called again”:" />
+
+<Section title="What it never ships">
+<Pills strike items={["State", "Components", "Fetching", "Caching", "Styles"]} />
+</Section>

@@ -1,0 +1,60 @@
+{
+    "files": {
+        "counter/index.ts": {
+            "lang": "ts",
+            "content": "import { Component } from \"@angular/core\";\nimport { createCommand } from \"@fragiola/command-bus-angular\";\n\n// Counter: a placeholder source of the www fixture.\n@Component({ selector: \"app-example\", template: \"\" })\nexport default class Example {}\n"
+        },
+        "concurrency-playground/index.ts": {
+            "lang": "ts",
+            "content": "import { Component } from \"@angular/core\";\nimport { createCommand } from \"@fragiola/command-bus-angular\";\n\n// Concurrency playground: a placeholder source of the www fixture.\n@Component({ selector: \"app-example\", template: \"\" })\nexport default class Example {}\n"
+        },
+        "search/index.ts": {
+            "lang": "ts",
+            "content": "import { Component } from \"@angular/core\";\nimport { createCommand } from \"@fragiola/command-bus-angular\";\n\n// Search: a placeholder source of the www fixture.\n@Component({ selector: \"app-example\", template: \"\" })\nexport default class Example {}\n"
+        }
+    },
+    "examples": [
+        {
+            "id": "counter",
+            "title": "Counter",
+            "description": "The first commands: buttons dispatch actions, one component handles them, and a transition disables Reset while it runs.",
+            "level": "basics",
+            "order": 1,
+            "features": ["useHandle", "useTransition", "drop"],
+            "docs": "/docs/getting-started/first-command",
+            "layout": "fill",
+            "height": 360,
+            "files": ["counter/index.ts"],
+            "registry": [],
+            "packages": ["@fragiola/command-bus-angular"]
+        },
+        {
+            "id": "concurrency-playground",
+            "title": "Concurrency playground",
+            "description": "One card per policy: run the same slow command several times and watch what parallel, latest, drop, queue, queue-latest and share each do.",
+            "level": "concurrency",
+            "order": 1,
+            "features": ["concurrency", "CommandAborted", "useTransition"],
+            "docs": "/docs/getting-started/introduction",
+            "layout": "fill",
+            "height": 520,
+            "files": ["concurrency-playground/index.ts"],
+            "registry": [],
+            "packages": ["@fragiola/command-bus-angular"]
+        },
+        {
+            "id": "search",
+            "title": "Search",
+            "description": "Search as you type: the keystrokes are debounced, only the latest request runs and the stale ones are aborted.",
+            "level": "concurrency",
+            "order": 2,
+            "features": ["debounce", "latest", "signal"],
+            "docs": "/docs/getting-started/first-command",
+            "layout": "fill",
+            "height": 420,
+            "files": ["search/index.ts"],
+            "registry": [],
+            "packages": ["@fragiola/command-bus-angular"]
+        }
+    ]
+}

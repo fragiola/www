@@ -1,0 +1,15 @@
+---
+title: Your first command
+description: Declare an interface of actions, create the bus once, register a handler and dispatch from anywhere in the application.
+---
+
+## A bus, step by step
+
+```ts title="command.ts"
+export const command = createCommand<Actions>();
+export const actions = command.actions;
+```
+
+<Example id="counter" />
+
+See [the concurrency playground](/examples/concurrency-playground) and [search](/examples/search).
