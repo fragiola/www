@@ -218,9 +218,9 @@ test("small screens: Escape or a press outside closes the menu", async ({
     await button.click();
     await expect(site(page)).toBeVisible();
     // a point of the page outside the header (its menu included), on nothing that acts: taller,
-    // so that the page shows below the open menu (thirteen projects end near 1460px) and the
+    // so that the page shows below the open menu (fourteen projects end near 1570px) and the
     // example's frame
-    await page.setViewportSize({ width: 375, height: 1600 });
+    await page.setViewportSize({ width: 375, height: 1800 });
     const below = await page.evaluate(() => {
         for (let y = 2; y < window.innerHeight; y += 4) {
             const target = document.elementFromPoint(24, y);
@@ -238,7 +238,7 @@ test("small screens: Escape or a press outside closes the menu", async ({
     await page.mouse.click(below.x, below.y);
     await expect(site(page)).toBeHidden();
     await expect(page).toHaveURL(/\/ui\/$/);
-    // a tall phone: the open menu lists every project (thirteen, and growing) and ends near 1460px,
+    // a tall phone: the open menu lists every project (fourteen, and growing) and ends near 1570px,
     // past data-grid's bleed example, so the press goes to its showcase further down, on the
     // first frame showing below the menu
     const tall = 2000;

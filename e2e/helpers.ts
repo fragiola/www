@@ -52,6 +52,7 @@ export const CALENDAR = fixture("calendar");
 export const GANTT = fixture("gantt");
 export const QUERY_BUILDER = fixture("query-builder");
 export const PIVOT_TABLE = fixture("pivot-table");
+export const COMMAND_BUS = fixture("command-bus");
 /** Every project, in projects.json order. */
 export const PROJECTS = [
     UI,
@@ -67,6 +68,7 @@ export const PROJECTS = [
     GANTT,
     QUERY_BUILDER,
     PIVOT_TABLE,
+    COMMAND_BUS,
 ];
 
 /** Records the `fragiola:example:*` messages every window of the page receives. */
