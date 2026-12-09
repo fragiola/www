@@ -1,0 +1,10 @@
+{
+    "contract": 1,
+    "slug": "charts",
+    "title": "Charts",
+    "description": "Headless, accessible charts for React: line, area, bar and scatter in SVG, canvas or WebGL, with keyboard navigation, a data table and no CSS.",
+    "frameworks": ["react"],
+    "defaultFramework": "react",
+    "repository": "https://github.com/fragiola/charts",
+    "keywords": ["charts", "headless ui", "data visualization"]
+}

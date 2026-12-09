@@ -1,0 +1,22 @@
+---
+title: Charts — headless, accessible, for React
+description: Headless, accessible charts. They ship scales, geometry, zoom, hit-testing and the keyboard, in SVG, canvas or WebGL; every colour, label and word is yours.
+layout: landing
+---
+
+<Hero
+    eyebrow="@fragiola/charts · React"
+    title="Charts that bring the behaviour, and none of the looks."
+    description="Line, area, bar and scatter charts on time, linear, log and band scales. The core computes everything but pixels, and you write every label yourself."
+    actions={[
+        { label: "Browse the {examples} examples", href: "/examples", variant: "primary", icon: "arrow" },
+        { label: "Set up your agent", href: "/ai", variant: "secondary" },
+        { label: "Read the docs", href: "/docs/getting-started/introduction", variant: "ghost" },
+    ]}
+/>
+
+<Example id="composed-line" variant="showcase" theme="light" label="One chart, five themes: only the CSS changes:" />
+
+<Section title="What it never ships">
+<Pills strike items={["CSS", "Colours", "Icons", "Text", "Number formats"]} />
+</Section>
