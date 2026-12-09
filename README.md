@@ -33,6 +33,10 @@
   <a href="https://github.com/fragiola/www/pulls" target="_blank">
     <img src="https://img.shields.io/github/issues-pr/fragiola/www?" alt="Badge showing the total of project pull-requests"/>
   </a>
+
+  <a href="https://github.com/fragiola/www/blob/main/LICENSE" target="_blank">
+    <img src="https://img.shields.io/github/license/fragiola/www?color=f85149" alt="Badge showing project license type"/>
+  </a>
 </p>
 
 <p align="center">
@@ -44,7 +48,8 @@
   <a href="#video_game-scripts">Scripts</a> &#xa0; | &#xa0;
   <a href="#building_construction-architecture">Architecture</a> &#xa0; | &#xa0;
   <a href="#robot-for-ai-agents">AI Agents</a> &#xa0; | &#xa0;
-  <a href="#cloud-deploying">Deploying</a>
+  <a href="#cloud-deploying">Deploying</a> &#xa0; | &#xa0;
+  <a href="#memo-license">License</a>
 </p>
 
 ## :dart: About ##
@@ -207,6 +212,10 @@ Next to the site, the build publishes what AI agents read (`lib/agents.ts`):
    Store it as the **`WWW_DISPATCH_TOKEN`** Actions secret in each project repo (or once as an organization secret shared with the projects). Set an expiry and a reminder to rotate it.
 5. **The refs.** `projects.json` builds `main` of every project. A project's `main` must export the contract this repo implements (`project.json` → `"contract": 1`, and the rules of `CONTRACT.md`, v1.10 today), or the build fails on it.
 6. **Search engines** (manual, once the domain is live). In [Google Search Console](https://search.google.com/search-console), add `https://fragiola.com` as a property, verify it (a DNS TXT record on the domain), then submit `https://fragiola.com/sitemap.xml` under Sitemaps. Bing Webmaster Tools can import it from Search Console. Nothing in this repo does it: no verification token is committed.
+
+## :memo: License ##
+
+This project is licensed under the MIT License. For more details, please refer to the [LICENSE](LICENSE) file.
 
 
 Made with :heart: by <a href="https://github.com/fragiola" target="_blank">Fragiola</a>
