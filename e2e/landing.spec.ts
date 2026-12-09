@@ -305,7 +305,7 @@ test("the agent band on every landing, once, after the showcase (else the hero)"
     page,
 }) => {
     // v1.7 (§3.5): www's, the same on every landing; dockable, data-grid, primitives, calendar,
-    // gantt, query-builder, pivot-table and command-bus have a showcase
+    // gantt, query-builder, pivot-table, command-bus and charts have a showcase
     const after = {
         dockable: '[data-variant="showcase"]',
         "data-grid": '[data-variant="showcase"]',
@@ -321,6 +321,7 @@ test("the agent band on every landing, once, after the showcase (else the hero)"
         "query-builder": '[data-variant="showcase"]',
         "pivot-table": '[data-variant="showcase"]',
         "command-bus": '[data-variant="showcase"]',
+        charts: '[data-variant="showcase"]',
     };
     for (const [slug, previous] of Object.entries(after)) {
         await page.goto(`${slug}/`);
@@ -557,4 +558,22 @@ test("command-bus's showcase, the concurrency playground, in every framework", a
         expect(errors).toEqual([]);
         await page.close();
     }
+});
+
+test("charts' showcase, the composed line, in React", async ({ page }) => {
+    // the charts fixture's showcase is its `composed-line` (theme `light`), a flow example with no
+    // overlay, embedded by React only (fixtures/README.md). The site opens in dark: the page's
+    // light theme is set aside for the first dark one (AGENTS.md rule 4)
+    const errors = collectErrors(page);
+    await page.goto("charts/");
+    const block = page.locator(
+        '[data-example="composed-line"][data-variant="showcase"]',
+    );
+    const frame = await expectReady(block);
+    await expect(frame).toHaveAttribute("data-framework", "react");
+    await expect(embed(block).getByTestId("stage")).toHaveAttribute(
+        "data-example-theme",
+        "dark",
+    );
+    expect(errors).toEqual([]);
 });
