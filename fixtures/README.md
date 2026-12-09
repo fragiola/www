@@ -46,12 +46,12 @@ frameworks, so both cases are built.
 
 For v1.7 dockable's landing `Hero` orders its actions examples, then the agent (`/ai`, the site's
 AI agents docs), then the docs; every landing gets the agent band (after dockable's, data-grid's,
-primitives', calendar's, gantt's, query-builder's, pivot-table's and command-bus's showcase, after the others' `Hero`).
+primitives', calendar's, gantt's, query-builder's, pivot-table's, command-bus's and charts' showcase, after the others' `Hero`).
 ui exports a stand-in `palettes` example (React only), so the organization's landing builds its
 "One class, one palette" section; the tests cover its absence (no section) on a copy
 (`tests/featured.test.ts`).
 
-For v1.5 every library but flow, primitives, calendar, gantt, query-builder, pivot-table and command-bus lists `adapters` (`vanilla`, `react`, `vue`, `angular`) and ui none, so
+For v1.5 every library but flow, primitives, calendar, gantt, query-builder, pivot-table, command-bus and charts lists `adapters` (`vanilla`, `react`, `vue`, `angular`) and ui none, so
 both cases are built; most fixtures embed React only, so the landing shows linked and plain adapters.
 
 For v1.4 ui's sidebar names icons (§3.1): every section has one, and the Installation page too,
@@ -106,6 +106,13 @@ levels (`basics`, `concurrency`, `performance`) and no `adapters`. It is a funct
 its sources are a bus and its bindings, not primitives. Its landing's showcase is the
 `concurrency-playground` example (theme `light`), a `fill` example with no overlay, checked in
 every framework (`e2e/landing.spec.ts`). Its `app.css` is query-builder's.
+`charts` was written the same way when it joined, after command-bus, with one framework
+(`react`), five themes, six levels as the real export names them (`basics`, `styling`,
+`interaction`, `data`, `accessibility`, `model-api`) and, like the real export, no `adapters`. It
+is a headless library with parts (`Chart.*`) over a framework-free core. Its landing's showcase is
+the `composed-line` example (theme `light`), a `flow` example with no overlay, checked in React
+(`e2e/landing.spec.ts`), and its `Hero` links the agent (`/ai`) as the real landing does. Its
+`app.css` is query-builder's.
 
 What is **not** the real projects':
 

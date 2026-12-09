@@ -73,6 +73,7 @@ describe("the carousel's slides, from the fixtures", () => {
             ["query-builder", "nested-groups"],
             ["pivot-table", "full-ui"],
             ["command-bus", "concurrency-playground"],
+            ["charts", "composed-line"],
         ]);
         const dockable = slides[1];
         expect(dockable?.theme).toBe("terminal");

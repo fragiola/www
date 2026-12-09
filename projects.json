@@ -96,5 +96,12 @@
         "ref": "main",
         "localPath": "../command-bus",
         "devUrl": "http://localhost:5200"
+    },
+    {
+        "slug": "charts",
+        "repo": "https://github.com/fragiola/charts.git",
+        "ref": "main",
+        "localPath": "../charts",
+        "devUrl": "http://localhost:5201"
     }
 ]

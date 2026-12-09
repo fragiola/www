@@ -56,7 +56,7 @@
 
 Fragiola is an ecosystem of headless libraries, each one in its own repository: Fragiola UI, Dockable, Data Grid, Grid Layout, Tree, Splitter, Flow, Primitives, Calendar, Gantt, Query Builder, Pivot Table, Command Bus, ... **None of them ships a docs site of its own: they all live on one site, [fragiola.com](https://fragiola.com).** 🌐
 
-**Each project exposes a site export (its pages, its examples and, optionally, its registry) with one command, and this repo assembles them.** It checks every export against the contract, then builds one static Next.js + Fumadocs site, published on GitHub Pages: `/` (the organization), `/ui`, `/dockable`, `/data-grid`, `/grid-layout`, `/dnd`, `/tree`, `/splitter`, `/flow`, `/primitives`, `/calendar`, `/gantt`, `/query-builder`, `/pivot-table`, `/command-bus`, ... 🧩
+**Each project exposes a site export (its pages, its examples and, optionally, its registry) with one command, and this repo assembles them.** It checks every export against the contract, then builds one static Next.js + Fumadocs site, published on GitHub Pages: `/` (the organization), `/ui`, `/dockable`, `/data-grid`, `/grid-layout`, `/dnd`, `/tree`, `/splitter`, `/flow`, `/primitives`, `/calendar`, `/gantt`, `/query-builder`, `/pivot-table`, `/command-bus`, `/charts`, ... 🧩
 
 **The site owns everything around the content:** the shell, navigation, search, the example gallery, the code panel and the theme, so every project reads the same way and gets better at once. 🚀
 

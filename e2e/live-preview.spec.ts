@@ -24,6 +24,7 @@ const SLIDES: [string, string][] = [
     ["query-builder", "nested-groups"],
     ["pivot-table", "full-ui"],
     ["command-bus", "concurrency-playground"],
+    ["charts", "composed-line"],
 ];
 
 const carousel = (page: Page) => page.getByTestId("live-preview");
@@ -69,7 +70,7 @@ test("right after the hero: a tab per project, in projects.json order, the first
     const slide = live.getByRole("tabpanel");
     await expect(slide).toHaveCount(1);
     await expect(slide).toHaveAttribute("aria-roledescription", "slide");
-    await expect(slide).toHaveAttribute("aria-label", /^1 of 14: Fragiola UI$/);
+    await expect(slide).toHaveAttribute("aria-label", /^1 of 15: Fragiola UI$/);
     const frame = await expectReady(slide);
     await expect(frame).toHaveAttribute("data-example-id", "clickable");
     await expect(frames(page)).toHaveCount(1);
@@ -84,7 +85,7 @@ test("no example iframe in the static HTML: the frame comes after hydration", as
     expect(html).not.toMatch(/<iframe/);
 });
 
-// One test per slide (Epic #118): walking all of them (fourteen now) in one test took over 90s on CI, its
+// One test per slide (Epic #118): walking all of them (fifteen now) in one test took over 90s on CI, its
 // embeds loading one after the other, and failed at its timeout. Each test switches from the first
 // slide to its own, so every slide is checked replacing the one iframe, in parallel.
 for (const [index, [slug, id]] of SLIDES.entries()) {

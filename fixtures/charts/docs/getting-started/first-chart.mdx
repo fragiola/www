@@ -1,0 +1,16 @@
+---
+title: Your first chart
+description: A line chart from rows in a few lines, then each part of it replaced with your own, the line, the ticks, the tooltip and the legend.
+---
+
+## A line chart, step by step
+
+```tsx title="chart.tsx"
+<Chart.Root document={document} data={data}>
+    <Chart.Line seriesId="solar" />
+</Chart.Root>
+```
+
+<Example id="basic-line" />
+
+See [the composed line](/examples/composed-line) and [zoom, pan and brush](/examples/zoom-pan-brush).
